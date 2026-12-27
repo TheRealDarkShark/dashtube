@@ -50,12 +50,12 @@ CATS = ('official', 'levels', 'demons', 'creators', 'community', 'guides', 'more
 
 # Era starts (Pacific dates), used by the audit to print boundary samples. Same table as index.html.
 ERAS = [('1.0', '2013-08-13'), ('1.1', '2013-09-10'), ('1.2', '2013-10-14'), ('1.3', '2013-11-20'),
-        ('1.4', '2013-12-26'), ('1.5', '2014-01-30'), ('1.6', '2014-03-25'), ('1.7', '2014-05-22'),
+        ('1.4', '2013-12-26'), ('1.5', '2014-01-30'), ('1.6', '2014-03-25'), ('1.7', '2014-05-21'),
         ('1.8', '2014-08-07'), ('1.9', '2014-11-09'), ('2.0', '2015-08-26')]
 
 # ---------------------------------------------------------------- what counts as Geometry Dash
 GD_NAME = re.compile(
-    r'\bge?o?m?e?tr[iy]a?[\s_.\-]{0,2}d[ae]sh'      # geometry dash, geometrydash, geometri/geomtry/gemetry dash, geometry desh
+    r'\bge?o?m?[eoa]?tr[iyí]a?[\s_.\-]{0,2}d[ae]sh'  # geometry dash, geometrydash, geometri/geomtry/gemetry/geomotry dash, geometry desh
     r'|геометр[иыя]\w*[\s_\-]*д[аэе]ш'              # Russian
     r'|지오메트리\s*대[쉬시]'                        # Korean
     r'|ジオメトリー?\s*ダッシュ'                      # Japanese
@@ -103,10 +103,62 @@ OTHER_GAMES = re.compile(
     r'terraria|pok[eé]mon|mario|zelda|clash (?:royale|of clans)|agar\.?io|slither\.?io|diep\.?io|piano tiles|'
     r'flappy bird|impossible game|bit\.?trip|cs:?go|counter.?strike|overwatch|osu!?|league of legends|dota|'
     r'world of warcraft|ratchet|doom\b|mortal kombat|smash bros|splatoon|subway surfers|temple run|'
-    r'angry birds|plants vs|happy wheels|garry|tf2|team fortress|rocket league|hearthstone|skyrim|fallout|'
+    r'angry birds|plants? ?vs\.?|happy wheels|garry|tf2|team fortress|rocket league|hearthstone|skyrim|fallout|'
     r'sims\b|portal 2|bendy|hello neighbor|super meat boy|crossy road|color switch|'
-    r'dashy square|shooty|cuphead|unturned|growtopia|pixel gun|geometry wars|polytopia)', re.I)
+    r'dashy square|shooty|cuphead|unturned|growtopia|pixel gun|geometry wars|polytopia|soundodger|'
+    r'babysitter bloodbath|herobrine|bloons|dub ?dash|maplestory|boomlings|memory mastermind|pixel warfare|'
+    r'stick ?(?:man|figure)s? (?:combat|fight)|apks?\b|mega ?pack juegos|monster truck|nun attack|super hexagon|audiosurf|'
+    r'dash till puff|badland\]|beat stomper|magmml|rockman|smbx)', re.I)    # "[BADLAND]" = the game, not the GD song/level
+NOT_GD = re.compile(r'\bnon[- ]?geometry ?dash|\bnot (?:a |about )?geometry ?dash', re.I)
 LEVEL_NAMES = sorted(OFFICIAL_DISTINCT + OFFICIAL_GENERIC + USER_LEVELS, key=len, reverse=True)
+# When each main level came out (Pacific dates). A musician's own upload of a song from before the game used it
+# is a song release, not a Geometry Dash video, even if its tags mention the game now.
+LEVEL_OUT = {'Stereo Madness': '2013-08-13', 'Back on Track': '2013-08-13', 'Polargeist': '2013-08-13', 'Dry Out': '2013-08-13',
+             'Base After Base': '2013-08-13', "Can't Let Go": '2013-08-13', 'Jumper': '2013-08-13', 'Time Machine': '2013-09-10',
+             'Cycles': '2013-10-14', 'xStep': '2013-11-20', 'Clutterfunk': '2013-12-26', 'Theory of Everything': '2014-01-30',
+             'Electroman Adventures': '2014-03-25', 'Clubstep': '2014-03-25', 'Electrodynamix': '2014-05-21',
+             'Hexagon Force': '2014-08-07', 'Blast Processing': '2014-11-09', 'Theory of Everything 2': '2014-11-09',
+             'Geometrical Dominator': '2015-08-26', 'Deadlocked': '2015-08-26', 'The Seven Seas': '2015-12-19',
+             'Viking Arena': '2015-12-19', 'Airborne Robots': '2015-12-19', 'Payload': '2016-12-22', 'Beast Mode': '2016-12-22',
+             'Machina': '2016-12-22', 'Years': '2016-12-22', 'Frontlines': '2016-12-22', 'Space Pirates': '2016-12-22',
+             'Striker': '2016-12-22', 'Embers': '2016-12-22', 'Round 1': '2016-12-22', 'Monster Dance Off': '2016-12-22'}
+LEVEL_OUT_RE = [(re.compile(_words([n]), re.I), d) for n, d in LEVEL_OUT.items()]
+MUSICIANS = re.compile(r'^(?:waterflame|dex ?arson|djvi|f-?777|dj-?nate|foreverbound|step|mdk|creo|xtrullor|boom ?kitty|'
+                       r'paragonx9|envy|dimrain47|camellia|bossfight|virtual riot|rukkus|lchavasse|partition 36|'
+                       r'kevin macleod|eh!?de|aeron|nk|cymatics|meganeko|sharks|f777)(?:\b|$)', re.I)
+
+
+def song_before_level(r):
+    """A musician's own upload that isn't the song of a main level already in the game (a song release, or a song
+    the game only used later). Uploads that say "Geometry Dash" in the title never reach this check."""
+    return bool(MUSICIANS.search(r.get('ch', '').strip())) and \
+        not any(d <= r['pub'][:10] and rx.search(r['t']) for rx, d in LEVEL_OUT_RE)
+
+
+# Filler tags that say nothing about what a video shows.
+JUNK_TAGS = {'youtube editor', 'youtube capture', 'intro', 'introduction', 'preview', 'gameplay', 'video', 'videos',
+             'game', 'games', 'mobile', 'android', 'ios', 'pc', 'steam', 'everyplay', 'replay', 'playing'}
+AUTO_TITLE = re.compile(r'^webcam video from', re.I)    # titles a webcam or slideshow tool made up
+
+
+def own_evidence(r):
+    """Signs in the video itself, not in its channel's name, that it is about Geometry Dash."""
+    t, tags = r['t'], ' '.join(r.get('kw') or [])
+    return bool(GD_NAME.search(t) or DISTINCT.search(t) or GENERIC.search(t) or GD_NAME.search(tags)
+                or r.get('dgd') or GD_NAME.search(r.get('d', '')))
+
+
+def topical_tags(r):
+    """Tags that say what a video is about: not filler like '..', and not just the channel's own name."""
+    own = set(re.findall(r'[^\W\d_]+', r.get('ch', '').lower()))
+    out = []
+    for k in r.get('kw') or []:
+        k2 = k.lower().strip()
+        words = re.findall(r'[^\W\d_]+', k2)
+        if sum(len(w) for w in words) < 3 or k2 in JUNK_TAGS or set(words) <= own:
+            continue
+        out.append(k)
+    return out
 OFFICIAL_RE = re.compile(_words(OFFICIAL_DISTINCT), re.I)
 DEMON_NAMES_RE = re.compile(_words(USER_LEVELS + ['Clubstep', 'Theory of Everything 2', 'Deadlocked']), re.I)
 
@@ -156,6 +208,7 @@ class Net:
         self.backoff = 0.0
         self.last_throttle = 0.0
         self.local = threading.local()
+        self.key = ''           # YouTube Data API key: when set, details and avatars use the API
         self.version = '2.20241120.01.00'
         self.stats = collections.Counter()
 
@@ -255,6 +308,91 @@ class Net:
         raise RuntimeError('gave up on GET')
 
 
+# ---------------------------------------------------------------- YouTube Data API v3 (optional, needs a key)
+class QuotaOut(Exception):
+    """The API key's daily quota is used up (it resets at midnight Pacific)."""
+
+
+def api_key():
+    """From the YT_API_KEY environment variable, or tools/cache/api_key.txt (git-ignored)."""
+    k = os.environ.get('YT_API_KEY', '').strip()
+    p = os.path.join(CACHE, 'api_key.txt')
+    if not k and os.path.exists(p):
+        with open(p, encoding='utf-8') as f:
+            k = f.read().strip()
+    return k
+
+
+def api_call(net, endpoint, params):
+    for _ in range(5):
+        net.wait_turn()
+        try:
+            r = net.session().get('https://www.googleapis.com/youtube/v3/' + endpoint,
+                                  params=dict(params, key=net.key), timeout=30)
+        except requests.RequestException as e:
+            net.throttle(f'API {e.__class__.__name__}', small=True)
+            continue
+        net.stats['api'] += 1
+        if r.status_code == 200:
+            return r.json()
+        try:
+            err = r.json()['error']
+            reason = (err.get('errors') or [{}])[0].get('reason', '') or err.get('status', '')
+            msg = err.get('message', '')
+        except (ValueError, KeyError, TypeError):
+            reason, msg = '', r.text[:200]
+        if reason in ('quotaExceeded', 'dailyLimitExceeded', 'rateLimitExceeded') and 'quota' in (reason + msg).lower():
+            raise QuotaOut(msg or reason)
+        if r.status_code in (400, 401, 403, 404):
+            raise RuntimeError(f'API {endpoint}: HTTP {r.status_code} {reason}: {msg[:200]}')
+        net.throttle(f'API HTTP {r.status_code}', small=True)
+    raise RuntimeError(f'API {endpoint}: gave up')
+
+
+def iso_dur(s):
+    m = re.fullmatch(r'P(?:(\d+)D)?(?:T(?:(\d+)H)?(?:(\d+)M)?(?:(\d+)S)?)?', s or '')
+    if not m:
+        return 0
+    d, h, mi, se = (int(x or 0) for x in m.groups())
+    return ((d * 24 + h) * 60 + mi) * 60 + se
+
+
+def api_videos(net, ids):
+    """One videos.list call (1 quota unit) for up to 50 ids. Same record shape as fetch_player."""
+    j = api_call(net, 'videos', {'part': 'snippet,contentDetails,statistics', 'id': ','.join(ids), 'maxResults': 50})
+    got = {}
+    for it in j.get('items', []):
+        sn, cd, stt = it.get('snippet', {}), it.get('contentDetails', {}), it.get('statistics', {})
+        desc = sn.get('description') or ''
+        got[it['id']] = {'id': it['id'], 'st': 'OK', 'pub': sn.get('publishedAt', ''), 't': sn.get('title', ''),
+                         'cid': sn.get('channelId', ''), 'ch': sn.get('channelTitle', ''),
+                         'len': iso_dur(cd.get('duration')), 'views': int(stt.get('viewCount') or 0),
+                         'kw': sn.get('tags') or [], 'd': desc[:300], 'dgd': bool(GD_NAME.search(desc)),
+                         'cat': sn.get('categoryId', ''), 'live': sn.get('liveBroadcastContent', 'none') != 'none',
+                         'src': 'api'}
+    # not returned = deleted, private or terminated
+    return [got.get(v) or {'id': v, 'st': 'GONE', 'src': 'api'} for v in ids]
+
+
+def run_batches(items, size, fn, workers, label):
+    """run_pool over batches of `size`; stops everything cleanly when the API quota runs out."""
+    stop = threading.Event()
+
+    def one(batch):
+        if stop.is_set():
+            return
+        try:
+            fn(list(batch))
+        except QuotaOut as e:
+            if not stop.is_set():
+                stop.set()
+                log(f'  {label}: API quota used up ({e}); stopping. It resets at midnight Pacific; rerun then.')
+
+    batches = [tuple(items[i:i + size]) for i in range(0, len(items), size)]
+    run_pool(batches, one, workers, label)
+    return not stop.is_set()
+
+
 class Store:
     def __init__(self, name):
         self.path = os.path.join(CACHE, name + '.jsonl')
@@ -292,7 +430,8 @@ def run_pool(tasks, fn, workers, label):
     def wrap(task):
         nonlocal done
         try:
-            fn(task)
+            if fn(task) == 'skip':   # the stage was stopped: not done, don't report it as progress
+                return
         except Exception as e:  # noqa: BLE001 - one bad item must not stop a multi-hour run
             log(f'  {label}: {task!r:.80} failed: {e}')
         with lock:
@@ -460,7 +599,16 @@ def days():
         d += dt.timedelta(days=1)
 
 
-def stage_search(net, workers, extended, threshold):
+def search_todo(done=None):
+    """Base day queries not run yet, shuffled over the whole period (so a stopped run still samples every year)."""
+    if done is None:
+        done = {r['k'] for r in Store('search').load()}
+    tasks = [(q, sp, d) for d in days() for q, sp in BASE if f'{q}|{sp}|{d}' not in done]
+    random.Random(7).shuffle(tasks)
+    return tasks
+
+
+def stage_search(net, workers, extended, threshold, max_blocks=8):
     """YouTube blocks search for a while (about ten minutes) from an address that searches too fast
     ('unusual traffic'). This runs slowly, waits out each block, and stops after several; rerun to continue."""
     st = Store('search')
@@ -476,7 +624,7 @@ def stage_search(net, workers, extended, threshold):
             body['params'] = sp
         for _ in range(3):
             if stop.is_set():
-                return
+                return 'skip'
             items = {}
             try:
                 j = net.post('search', body)
@@ -496,7 +644,7 @@ def stage_search(net, workers, extended, threshold):
                     if net.pause_until > time.monotonic():
                         continue          # already waiting out this block
                     blocks[0] += 1
-                    if blocks[0] > 8:
+                    if blocks[0] > max_blocks:
                         stop.set()
                         log(f'  search: blocked {blocks[0]} times; stopping. Rerun later to continue.')
                         return
@@ -505,8 +653,7 @@ def stage_search(net, workers, extended, threshold):
             st.add({'k': f'{q}|{sp}|{day}', 'items': list(items.values())})
             return
 
-    tasks = [(q, sp, d) for d in days() for q, sp in BASE if f'{q}|{sp}|{d}' not in done]
-    random.Random(7).shuffle(tasks)   # spread over the whole period, so a stopped run still samples every year
+    tasks = search_todo(done)
     log(f'search: {len(tasks)} base queries to run ({len(done)} done before)')
     run_pool(tasks, one, workers, 'search')
     if not extended or stop.is_set():
@@ -618,9 +765,21 @@ def candidates():
 
 def stage_details(net, workers):
     st = Store('details')
-    have = {r['id'] for r in st.load()}
+    recs = st.load()
+    if net.key:   # the API also answers for age-restricted videos the web player wanted a sign-in for
+        have = {r['id'] for r in recs if r.get('st') in ('OK', 'GONE')}
+    else:
+        have = {r['id'] for r in recs}
     want = candidates()
     tasks = [v for v in want if v not in have]
+    if net.key:
+        log(f'details (API): {len(want)} candidates, {len(tasks)} to look up, about {len(tasks) // 50 + 1} quota units')
+
+        def batch(ids):
+            for rec in api_videos(net, ids):
+                st.add(rec)
+        run_batches(tasks, 50, batch, workers, 'details')
+        return
     log(f'details: {len(want)} candidates, {len(tasks)} to look up')
     run_pool(tasks, lambda vid: st.add(fetch_player(net, vid)), workers, 'details')
 
@@ -633,9 +792,12 @@ def crawl_channel(net, cid):
     cm = j.get('metadata', {}).get('channelMetadataRenderer', {})
     av = norm_av(((cm.get('avatar') or {}).get('thumbnails') or [{}])[0].get('url', ''))
     tok = None
-    for li in walk(j, 'listItemViewModel'):
+    for li in walk(j, 'listItemViewModel'):     # older layout: sort menu
         if text(li.get('title')) == 'Oldest':
             tok = next(walk(li, 'token'), None)
+    for ch in walk(j, 'chipViewModel'):         # 2026 layout: Latest / Popular / Oldest chips
+        if text(ch.get('text')) == 'Oldest':
+            tok = next(walk(ch, 'token'), None) or tok
     oldest = bool(tok)
     if tok:
         j = net.post('browse', {'context': net.ctx(), 'continuation': tok})
@@ -651,9 +813,11 @@ def crawl_channel(net, cid):
                 break
             it['cid'] = cid
             items.append(it)
-        if pages >= 5 and not GD_NAME.search(cm.get('title', '')) and not any(loose_gd(i['t']) for i in items):
-            gave_up = True   # 150 videos and none looks like Geometry Dash: not a GD channel
-            break
+        if pages >= 5 and not GD_NAME.search(cm.get('title', '')):
+            strong = sum(1 for i in items if GD_NAME.search(i['t']) or DISTINCT.search(i['t']))
+            if not any(loose_gd(i['t']) for i in items) or (pages >= 10 and strong < 0.03 * len(items)):
+                gave_up = True   # 150 videos and none looks like GD, or 300+ and GD is under 3%: search covers the rest
+                break
         tok = cont_token(j)
         if stop or not tok:
             break
@@ -741,6 +905,18 @@ def stage_avatars(net, workers):
     need = sorted({r['cid'] for r in accepted.values()} - set(av) - have)
     log(f'avatars: {len(need)} channels still without a picture')
 
+    if net.key:
+        def batch(cids):
+            j = api_call(net, 'channels', {'part': 'snippet', 'id': ','.join(cids), 'maxResults': 50})
+            got = {it['id']: it.get('snippet', {}) for it in j.get('items', [])}
+            for cid in cids:
+                sn = got.get(cid, {})
+                th = sn.get('thumbnails') or {}
+                url = next((th[k]['url'] for k in ('high', 'medium', 'default') if k in th), '')
+                st.add({'cid': cid, 'title': sn.get('title', ''), 'av': norm_av(url), 'src': 'api'})
+        run_batches(need, 50, batch, workers, 'avatars')
+        return
+
     def one(cid):
         j = net.post('browse', {'context': net.ctx(), 'browseId': cid})
         cm = (j or {}).get('metadata', {}).get('channelMetadataRenderer', {})
@@ -773,35 +949,73 @@ def accept_all():
         if not pub or pub[:10] >= CAP or r['len'] <= 0:
             continue
         rows[vid] = dict(r, pub=pub)
-    # channels that are mostly Geometry Dash (by title or channel name)
+    # Channels that are mostly Geometry Dash. Measured on the channel's full list of old uploads where it was
+    # listed (the looked-up videos alone are mostly GD by construction, so they would flatter any channel).
+    listed = {}
+    for c in Store('channels').load():
+        if c.get('st') == 'OK' and c.get('items'):
+            n = len(c['items'])
+            s = sum(1 for i in c['items'] if GD_NAME.search(i['t']))
+            listed[c['cid']] = (s, n, bool(GD_NAME.search(c.get('title', ''))))
     per = collections.defaultdict(lambda: [0, 0])
     for r in rows.values():
         per[r['cid']][1] += 1
         if GD_NAME.search(r['t']) or GD_NAME.search(r['ch']):
             per[r['cid']][0] += 1
-    focus = {c for c, (s, n) in per.items() if s >= 3 and s / n >= 0.5}
+    focus = set()
+    for c, (s, n) in per.items():
+        if c in listed:
+            ls, ln, named = listed[c]
+            if named or (ls >= 3 and ls / ln >= 0.35):
+                focus.add(c)
+        elif s >= 3 and s / n >= 0.5:
+            focus.add(c)
+    # For channels named after the game: how many of their videos show it is Geometry Dash by themselves.
+    own_share = collections.defaultdict(lambda: [0, 0])
+    for r in rows.values():
+        if GD_NAME.search(r['ch']):
+            own_share[r['cid']][0] += own_evidence(r)
+            own_share[r['cid']][1] += 1
     out, why = {}, {}
     for vid, r in rows.items():
         t = r['t']
         tags = ' '.join(r.get('kw') or [])
         reason = None
         if r['cid'] == ROBTOP:
-            reason = 'robtop'
+            reason = None if OTHER_GAMES.search(t) else 'robtop'   # not his other games (Boomlings, ...)
         elif GD_NAME.search(t):
             reason = 'title'
         elif GD_NAME.search(r['ch']):
-            reason = 'channel'
+            # The channel's name alone is not enough: some "Geometry Dash ..." channels also post other games,
+            # music rips or family videos. A video with nothing of its own about the game needs a channel that is
+            # mostly GD, and no tags about something else.
+            o, n = own_share[r['cid']]
+            if DISTINCT.search(t) or GENERIC.search(t):
+                reason = 'channel'
+            elif OTHER_GAMES.search(t) or OTHER_GAMES.search(tags) or AUTO_TITLE.search(t):
+                reason = None
+            elif own_evidence(r) or (n >= 2 and o / n >= 0.5 and not topical_tags(r)):
+                reason = 'channel'
         elif OTHER_GAMES.search(t) or r['pub'][:10] < GD_OUT:
             reason = None   # about another game, or uploaded before Geometry Dash existed (e.g. a song later used in it)
+        elif NOT_GD.search(r.get('d', '')):
+            reason = None   # "my first non-geometry dash video"
         elif GD_NAME.search(tags) or r.get('dgd'):
-            if GD_NAME.search(r.get('d', '')[:150]):
+            d150 = r.get('d', '')[:150]
+            if GD_NAME.search(d150) and not OTHER_GAMES.search(d150):
                 reason = 'desc'
             elif DISTINCT.search(t):
                 reason = 'tags+name'
             elif GENERIC.search(t):
                 reason = 'tags+term'
-        elif r['cid'] in focus and DISTINCT.search(t):
+        elif r['cid'] in focus and DISTINCT.search(t) and not OTHER_GAMES.search(tags):
             reason = 'channel+name'
+        # Before the game came out: only RobTop's own previews, and "Geometry Dash" titles from its launch month
+        # (not songs uploaded before the game used them, or a channel's old videos from before it renamed itself).
+        if r['pub'][:10] < GD_OUT and not (reason == 'robtop' or (reason == 'title' and r['pub'][:10] >= '2013-08-01')):
+            reason = None
+        if reason not in (None, 'title', 'robtop') and song_before_level(r):
+            reason = None
         if vid in old:
             reason = reason or 'legacy'
         elif r['views'] < MIN_VIEWS:
@@ -827,7 +1041,8 @@ def categorize(t, cid):
                  r'|troll|fan ?made|piano|\bcover\b|\bsfm\b|lyrics?|\bskit\b|comedy|\bprank|\bbloopers?\b', s):
         return 'community'
     if (OFFICIAL_RE.search(t) and re.search(r'100\s?%|coins?|level \d+|complete|all levels|official', s)) \
-            or re.search(r'\ball (?:main |official )?levels\b|\bmain levels?\b|\bofficial levels?\b', s):
+            or re.search(r'\ball (?:main |official )?levels\b|\bmain levels?\b|\bofficial levels?\b', s) \
+            or (re.search(r'\b(?:lvl|level)\s?(?:[1-9]|1\d|2[01])\b(?!\s*(?:\d|%))', s) and not re.search(r'\bif\b|\bwas\b|request', s)):
         return 'levels'
     if re.search(r'\bdemons?\b|verif|extreme|insane|\bxl\b|\bnerf|\bbuff|impossible|hardest', s) or DEMON_NAMES_RE.search(t):
         return 'demons'
@@ -840,7 +1055,8 @@ def categorize(t, cid):
 
 
 QUOTED = [r'"([^"]{2,40})"', r'“([^”]{2,40})”', r'«([^»]{2,40})»', r"''([^']{2,40})''", r'„([^“”]{2,40})[“”]',
-          r'「([^」]{2,40})」']
+          r'「([^」]{2,40})」', r"(?<![\w'])'([^']{2,40})'(?![\w'])"]
+LABEL_STRIP = ' -–—|:~!.,"\'“”«»„¡¿*#()[]{}'
 
 
 def make_label(t):
@@ -856,20 +1072,28 @@ def make_label(t):
     s = re.sub(r'\b100\s?%|\ball coins\b|\b\d coins\b', ' ', s, flags=re.I)
     segs = []
     for seg in re.split(r'\s[-–—|:~]+\s|\|', s):
-        clean = re.sub(r'\s+', ' ', GD_NAME.sub(' ', seg)).strip(' -–—|:~!.,')
+        clean = GD_NAME.sub(' ', seg)
+        clean = re.sub(r'(["\'“”«»])\s*\1|“\s*”|«\s*»', ' ', clean)     # quotes left empty by removing the game name
+        clean = re.sub(r'\s+', ' ', clean).strip(LABEL_STRIP)
         if len(re.findall(r'\w', clean)) >= 2:
             segs.append((clean, bool(GD_NAME.search(seg))))
-    if len(segs) > 1 and segs[0][1]:   # "Geometry Dash Animation - Dual Portal": the part after the game name
+    # "Geometry Dash Animation - Dual Portal": the part after a short "game name + word" segment
+    if len(segs) > 1 and segs[0][1] and len(segs[0][0].split()) <= 2:
         return trim(segs[1][0])
     return trim(segs[0][0]) if segs else 'Geometry Dash'
 
 
 def trim(s, n=28):
-    s = re.sub(r'\s+', ' ', s).strip()
-    if len(s) <= n:
-        return s
-    cut = s[:n].rsplit(' ', 1)[0]
-    return cut if len(cut) >= 8 else s[:n]
+    s = re.sub(r'\s+', ' ', s).strip(LABEL_STRIP)
+    if len(s) > n:
+        cut = s[:n].rsplit(' ', 1)[0]
+        s = cut if len(cut) >= 8 else s[:n]
+    for _ in range(3):   # no dangling "by", "&", "and", "ft." at the end
+        s2 = re.sub(r'\s+(?:by|and|&|ft\.?|feat\.?|the|of|in|vs\.?|x|-|–|\+)$', '', s, flags=re.I).strip(LABEL_STRIP)
+        if s2 == s:
+            break
+        s = s2
+    return s or 'Geometry Dash'
 
 
 # ---------------------------------------------------------------- stage: build
@@ -970,8 +1194,11 @@ def stage_audit(net, sample):
     if net and sample:
         print('\n--- re-reading 30 random videos from YouTube ---')
         changed = 0
-        for r in rnd.sample(d['v'], min(30, len(d['v']))):
-            got = fetch_player(net, r[0])
+        picks = rnd.sample(d['v'], min(30, len(d['v'])))
+        if net.key:
+            fresh = {g['id']: g for g in api_videos(net, [r[0] for r in picks])}
+        for r in picks:
+            got = fresh[r[0]] if net.key else fetch_player(net, r[0])
             if got.get('st') == 'OK' and to_pacific(got['pub']) != r[5]:
                 changed += 1
                 bad.append(f'{r[0]}: date now reads {got["pub"]}, data.json has {r[5]}')
@@ -985,6 +1212,102 @@ def stage_audit(net, sample):
     return 0
 
 
+# ---------------------------------------------------------------- safe save, and `finish`
+SAVE_LOCK = threading.Lock()
+
+
+def safe_save(net):
+    """Look up new finds (API), fetch missing pictures, then rebuild data.json -- but only replace it when the audit of
+    the new file passes. The new file is written next to it and swapped in with one rename, so a crash or power cut
+    at any moment leaves either the old or the new data.json, never a half-written one."""
+    global DATA
+    import contextlib
+    import io
+    with SAVE_LOCK:
+        if net.key:
+            stage_details(net, 2)
+            stage_avatars(net, 2)
+        real, tmp = DATA, DATA + '.new'
+        DATA = tmp
+        try:
+            stage_build()
+            out = io.StringIO()
+            with contextlib.redirect_stdout(out):
+                rc = stage_audit(None, 0)
+        finally:
+            DATA = real
+        if rc == 0:
+            os.replace(tmp, real)
+            log('save: data.json updated (audit passed)')
+        else:
+            log('save: audit FAILED, data.json left as it was:\n' + out.getvalue()[-3000:])
+        return rc == 0
+
+
+def search_blocked(net):
+    """One small search request: is YouTube still blocking searches from this address?"""
+    try:
+        net.post('search', {'context': net.ctx(), 'query': 'geometry dash after:2015-03-03 before:2015-03-04'}, tries=2)
+        return False
+    except (Blocked, RuntimeError):   # blocked, or the network is down: try again later
+        return True
+
+
+def stage_finish(net, search_rate, save_every=1200, rest=3600, max_rest=3 * 3600):
+    """Run until done, unattended: search (waiting out blocks), saving data.json every `save_every` seconds;
+    then a last grow round, pictures, and a final save. Safe to stop and rerun at any time.
+    While YouTube blocks searching it stays quiet: one test request, then a rest of `rest` seconds that doubles
+    after every failed try (up to `max_rest`). A block that lets a single request through is not treated as over:
+    the search stops at its first refusal instead of retrying every ten minutes."""
+    stop = threading.Event()
+
+    def saver():
+        while not stop.wait(save_every):
+            try:
+                safe_save(net)
+            except Exception as e:  # noqa: BLE001 - a failed save must not end the run
+                log(f'save failed: {e}')
+
+    th = threading.Thread(target=saver, daemon=True)
+    th.start()
+    wait = rest
+    try:
+        while True:
+            left = len(search_todo())
+            if not left:
+                break
+            snet = Net(search_rate, jitter=True)
+            snet.version = net.version
+            if not search_blocked(snet):
+                log(f'finish: search open; running {left} queries')
+                stage_search(snet, 1, False, 30, max_blocks=0)
+                now = len(search_todo())
+                if not now:
+                    break
+                if now < left - 20:       # real progress before the next refusal: try again soon
+                    wait = rest
+                    log(f'finish: search stopped after {left - now} queries; {now} left; next try in {wait // 60} min')
+                    time.sleep(wait)
+                    continue
+            log(f'finish: search still blocked; {left} queries left; next try in {wait // 60} min')
+            time.sleep(wait)
+            wait = min(max_rest, wait * 2)
+        log('finish: search complete')
+    finally:
+        stop.set()
+    safe_save(net)
+    for rnd in range(1, 3):
+        log(f'finish: last grow round {rnd}')
+        n = stage_channels(net, 2, 2)
+        stage_details(net, 2)
+        n += stage_discover(net, 2, 1)
+        if not n:
+            break
+    stage_channels(net, 2, 2)
+    ok = safe_save(net)
+    log('finish: all done' + ('' if ok else ' (but the last audit failed; see above)'))
+
+
 # ---------------------------------------------------------------- main
 def main():
     try:
@@ -992,7 +1315,8 @@ def main():
     except AttributeError:
         pass
     ap = argparse.ArgumentParser(description=__doc__, formatter_class=argparse.RawDescriptionHelpFormatter)
-    ap.add_argument('stage', choices=['search', 'details', 'channels', 'discover', 'grow', 'avatars', 'build', 'audit', 'all'])
+    ap.add_argument('stage', choices=['search', 'details', 'channels', 'discover', 'grow', 'avatars', 'build', 'audit', 'all',
+                                      'save', 'finish'])
     ap.add_argument('--extended', action='store_true', help='search: also run extra queries on busy days')
     ap.add_argument('--busy', type=int, default=30, help='search: unique videos from base queries that make a day busy')
     ap.add_argument('--search-rate', type=float, default=0.8, help='search: requests per second (YouTube blocks fast searching)')
@@ -1002,9 +1326,17 @@ def main():
     ap.add_argument('--workers', type=int, default=4)
     ap.add_argument('--rate', type=float, default=4.0, help='requests per second for everything but search')
     ap.add_argument('--sample', type=int, default=80, help='audit: titles to print for a manual check')
+    ap.add_argument('--key', help='YouTube Data API v3 key; saved to tools/cache/api_key.txt (git-ignored) for later runs')
+    ap.add_argument('--no-api', action='store_true', help='ignore a saved API key')
     a = ap.parse_args()
     os.makedirs(CACHE, exist_ok=True)
+    if a.key:
+        with open(os.path.join(CACHE, 'api_key.txt'), 'w', encoding='utf-8') as f:
+            f.write(a.key.strip())
     net = Net(a.rate)
+    net.key = '' if a.no_api else api_key()
+    if net.key:
+        log('using the YouTube Data API for video details and channel pictures')
     if a.stage not in ('build',) and not (a.stage == 'audit' and not a.sample):
         net.init_version()
     if a.stage in ('search', 'all'):
@@ -1033,6 +1365,10 @@ def main():
         stage_avatars(net, a.workers)
     if a.stage in ('build', 'all'):
         stage_build()
+    if a.stage == 'save':
+        sys.exit(0 if safe_save(net) else 1)
+    if a.stage == 'finish':
+        stage_finish(net, min(a.search_rate, 0.6))
     if a.stage in ('audit', 'all'):
         sys.exit(stage_audit(net, a.sample))
     log(f'done; {net.stats["req"]} requests, {net.stats["throttle"]} pauses')

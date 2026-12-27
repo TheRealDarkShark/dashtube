@@ -218,7 +218,7 @@ const UPD = [
  ['1.4', '2013-12-26', 'Clutterfunk'],
  ['1.5', '2014-01-30', 'Theory of Everything'],
  ['1.6', '2014-03-25', 'Electroman Adventures and Clubstep'],
- ['1.7', '2014-05-22', 'Electrodynamix'],
+ ['1.7', '2014-05-21', 'Electrodynamix'],
  ['1.8', '2014-08-07', 'Hexagon Force'],
  ['1.9', '2014-11-09', 'Blast Processing and Theory of Everything 2'],
  ['2.0', '2015-08-26', 'Geometrical Dominator and Deadlocked']
@@ -430,7 +430,7 @@ function showMore() {
 const io = 'IntersectionObserver' in window ? new IntersectionObserver(es => { if (es.some(e => e.isIntersecting)) showMore(); }, {rootMargin: '800px'}) : null;
 function observe() { if (!io) return; io.disconnect(); const mb = document.getElementById('moreb'); if (mb) io.observe(mb); }
 const unfreeze = () => win.kind === 'all' ? '' : ' <button class="pill" data-act="tmreset">Unfreeze</button>';
-const foot = () => `<footer class="foot">DashTube lists Geometry Dash videos uploaded to YouTube before January 16, 2017, the day update 2.1 came out: ${fmtN(V.length)} of them, each with at least 1,000 views${win.kind === 'all' ? '' : ` (${fmtN(W.length)} in the range you froze on)`}. They were found through YouTube search and by going through Geometry Dash channels’ uploads. A video is listed when its title, channel name, tags or description name Geometry Dash (including its Russian, Korean, Japanese and Chinese names), or when it comes from a channel that is mostly Geometry Dash and its title names a Geometry Dash level, creator or difficulty. Upload dates are Pacific time, the way YouTube shows them. Dates, lengths, view counts, channel names and pictures were read from YouTube in late November 2026, so views, names and pictures are today’s, not 2016’s. Update dates come from the official Geometry Dash wiki and App Store version history. Thumbnails, channel pictures and the player are YouTube’s. Inspired by <a href="https://hackertube.org/"><u>HackerTube</u></a>. Not affiliated with YouTube or RobTop Games.</footer>`;
+const foot = () => `<footer class="foot">DashTube lists Geometry Dash videos uploaded to YouTube before January 16, 2017, the day update 2.1 came out: ${fmtN(V.length)} of them, each with at least 1,000 views${win.kind === 'all' ? '' : ` (${fmtN(W.length)} in the range you froze on)`}. They were found through YouTube search and by going through Geometry Dash channels’ uploads. A video is listed when its title, tags or description name Geometry Dash (including its Russian, Korean, Japanese and Chinese names), or when it comes from a channel that is mostly Geometry Dash and its title names a Geometry Dash level, creator or difficulty. Uploads from channels named after the game are listed too, unless they are about something else, such as another game or music. Videos about other games are left out even when their tags mention Geometry Dash, and so are songs uploaded before the game used them. Upload dates are Pacific time, the way YouTube shows them. Dates, lengths, view counts, channel names and pictures were read from YouTube in late November 2026, so views, names and pictures are today’s, not 2016’s. Update dates come from the official Geometry Dash wiki and App Store version history. Thumbnails, channel pictures and the player are YouTube’s. Inspired by <a href="https://hackertube.org/"><u>HackerTube</u></a>. Not affiliated with YouTube or RobTop Games.</footer>`;
 
 function capsule() {
   const i = winInfo(), months = [];

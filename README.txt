@@ -25,11 +25,14 @@ so a link opens the same frozen view.
 
 Each update starts on the first day it was out on any platform (US dates):
   1.0 Aug 13 2013   1.1 Sep 10 2013   1.2 Oct 14 2013   1.3 Nov 20 2013
-  1.4 Dec 26 2013   1.5 Jan 30 2014   1.6 Mar 25 2014   1.7 May 22 2014
+  1.4 Dec 26 2013   1.5 Jan 30 2014   1.6 Mar 25 2014   1.7 May 21 2014
   1.8 Aug 7 2014    1.9 Nov 9 2014    2.0 Aug 26 2015   2.1 Jan 16 2017
 Sources: the official Geometry Dash wiki (geometrydash.wiki.gg, Update
 pages), App Store version history, gd.miraheze.org/wiki/Updates. Some
 sources are a day later, because they date releases in European time.
+Each date was checked against the archive itself: the first gameplay of
+each update's new levels was uploaded on or after its date (for 1.7, a
+video recorded inside the game on the evening of May 21, US time).
 
 It has to be opened through a web server, not by double-clicking
 index.html: browsers block the page from reading data.json, and YouTube
@@ -96,13 +99,42 @@ tools/cache/ (not committed).
     python tools/build_data.py build     # write data.json
     python tools/build_data.py audit     # check it; prints samples to eyeball
 
-A video is listed when it was uploaded before Jan 16, 2017, has at least
-1,000 views, and its title, channel name, tags or description name
-Geometry Dash (also its Russian, Korean, Japanese and Chinese names), or it
-comes from a channel that is mostly Geometry Dash and its title names a
-Geometry Dash level, creator or difficulty.
+Or let it run unattended until done:
 
-YouTube briefly blocks an address that sends requests too fast (about ten
-minutes); the builder slows down and waits these out. While a block lasts,
+    python tools/build_data.py finish --search-rate 0.5
+
+That runs the remaining searches (waiting out YouTube's blocks), then the last
+channel round and pictures, and saves data.json every 20 minutes along the
+way. Each save writes a new file, audits it, and only then swaps it in, so
+stopping it or a power cut never leaves a broken data.json. If it stops,
+run the same command again; it continues where it left off.
+("python tools/build_data.py save" does one such save by itself.)
+
+A video is listed when it was uploaded before Jan 16, 2017, has at least
+1,000 views, and its title, tags or description name Geometry Dash (also
+its Russian, Korean, Japanese and Chinese names), or it comes from a
+channel that is mostly Geometry Dash and its title names a Geometry Dash
+level, creator or difficulty. Uploads from channels named after the game
+are listed too, unless they are about something else, such as another game
+or music. Videos about other games are
+left out even when their tags mention Geometry Dash, and so are songs
+uploaded before the game used them (a musician's own upload counts only
+once its main level was out).
+
+YouTube blocks an address that sends requests too fast, for ten minutes to
+an hour or more; the builder slows down and waits these out. While a block lasts,
 YouTube search may also ask you to prove you're not a robot in your own
 browser.
+
+Video lookups are the step YouTube blocks first. With a YouTube Data API
+key (the same free key as for comments, see 3. above; leave its "Websites"
+restriction off, or make a second key without it, since the builder is not
+a website) they go through Google's official API instead, 50 videos per
+quota unit, and channel pictures too:
+
+    python tools/build_data.py details --key YOUR_KEY   # key is saved in tools/cache/
+    python tools/build_data.py grow                      # later runs reuse the saved key
+    python tools/build_data.py avatars
+
+If the day's quota runs out, the builder stops and says so; it resets at
+midnight US Pacific time. Add --no-api to ignore a saved key.
