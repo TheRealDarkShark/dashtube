@@ -12,7 +12,12 @@ stopped run picks up where it left off.
     python tools/build_data.py build             # write data.json
     python tools/build_data.py audit             # check data.json; exits 1 if anything is wrong
     python tools/build_data.py all               # every stage above, in order
+    python tools/build_data.py extras            # subscribers, likes, comment counts, full descriptions -> ../extra/
+    python tools/build_data.py extras --refresh  # the same, fetching everything again
   (single steps: details, channels, discover)
+
+`extras` is not part of `all`. It needs a YouTube Data API key (about 730 quota units), reads data.json
+without changing it, and replaces extra/ only when every id has been fetched and the new folder passes its audit.
 
 Uses YouTube's own web API (the one youtube.com calls), throttled. Needs `requests`.
 YouTube answers fast searching with an "unusual traffic" block that lasts a while; the search stage
@@ -24,9 +29,11 @@ import argparse
 import collections
 import datetime as dt
 import json
+import logging
 import os
 import random
 import re
+import shutil
 import sys
 import threading
 import time
@@ -1212,6 +1219,262 @@ def stage_audit(net, sample):
     return 0
 
 
+# ---------------------------------------------------------------- stage: extras (extra/subs.json, extra/d/00..ff.json)
+def shard_of(vid):
+    """'00'..'ff': the low byte of FNV-1a over the code points, the same as hs() in index.html."""
+    h = 2166136261
+    for c in vid:
+        h = ((h ^ ord(c)) * 16777619) & 0xffffffff
+    return f'{h & 255:02x}'
+
+
+def scrub(e, key):
+    """An error as text that is safe to print: request errors can quote the URL, which carries the key."""
+    s = str(e)
+    if key:
+        s = s.replace(key, '***')
+    return re.sub(r'key=[^&\s\'")]+', 'key=***', s)
+
+
+def clean_text(s):
+    """Text that can always be written as UTF-8 (a lone surrogate becomes U+FFFD)."""
+    return (s or '').encode('utf-16', 'surrogatepass').decode('utf-16', 'replace')
+
+
+def count_of(v):
+    try:
+        return max(0, int(v))
+    except (TypeError, ValueError):
+        return None
+
+
+def video_extras(net, ids):
+    """One videos.list call (1 quota unit) for up to 50 ids."""
+    j = api_call(net, 'videos', {'part': 'snippet,statistics', 'id': ','.join(ids), 'maxResults': 50})
+    got = {}
+    for it in j.get('items', []):
+        stt = it.get('statistics', {})
+        got[it['id']] = {'id': it['id'], 'likes': count_of(stt.get('likeCount')),
+                         'comments': count_of(stt.get('commentCount')),
+                         'desc': clean_text(it.get('snippet', {}).get('description'))}
+    return [got.get(v) or {'id': v, 'gone': True} for v in ids]
+
+
+def channel_extras(net, cids):
+    """One channels.list call (1 quota unit) for up to 50 channel ids."""
+    j = api_call(net, 'channels', {'part': 'statistics', 'id': ','.join(cids), 'maxResults': 50})
+    got = {it['id']: it.get('statistics', {}) for it in j.get('items', [])}
+    out = []
+    for cid in cids:
+        stt = got.get(cid, {})
+        hidden = stt.get('hiddenSubscriberCount') is not False
+        out.append({'cid': cid, 'subs': None if hidden else count_of(stt.get('subscriberCount'))})
+    return out
+
+
+def drop_partial_line(path):
+    """Cut off a last line left half-written by a crash, so the next record doesn't get glued onto it."""
+    if not os.path.exists(path):
+        return
+    with open(path, 'rb+') as f:
+        data = f.read()
+        if data and not data.endswith(b'\n'):
+            f.truncate(data.rfind(b'\n') + 1)
+
+
+def fetch_extras(net, name, field, ids, fn, workers, refresh):
+    """Fetch the ids not yet in the cache (all of them with `refresh`). Returns ({id: record}, ids still not fetched)."""
+    st = Store(name)
+    drop_partial_line(st.path)
+    have = set() if refresh else {r[field] for r in st.load()}
+    todo = [i for i in ids if i not in have]
+    log(f'{name}: {len(ids)} ids, {len(todo)} to fetch, about {(len(todo) + 49) // 50} quota units')
+    fetched = set()
+    failures = [0]   # in a row
+    lock = threading.Lock()
+
+    def batch(part):
+        if failures[0] >= 5:
+            return
+        try:
+            for rec in fn(net, part):
+                st.add(rec)
+                fetched.add(rec[field])
+            failures[0] = 0
+        except QuotaOut as e:
+            raise QuotaOut(scrub(e, net.key)) from None
+        except Exception as e:  # noqa: BLE001 - report it without the key; the ids are fetched on the next run
+            with lock:
+                failures[0] += 1
+                log(f'  {name}: a call for {len(part)} ids failed: {type(e).__name__}: {scrub(e, net.key)[:300]}')
+                if failures[0] == 5:
+                    log(f'  {name}: 5 failures in a row; not trying the rest')
+
+    run_batches(todo, 50, batch, workers, name)
+    return {r[field]: r for r in st.load()}, [i for i in todo if i not in fetched]
+
+
+def retry(fn, *args, tries=8, wait=0.25):
+    """Windows refuses to rename or delete a folder while something still has a file in it open: try a few times."""
+    for n in range(tries):
+        try:
+            return fn(*args)
+        except OSError:
+            if n == tries - 1:
+                raise
+            time.sleep(wait * (n + 1))
+
+
+def write_extras(root, subs, shards):
+    os.makedirs(os.path.join(root, 'd'))
+    files = [('subs.json', subs)] + [(os.path.join('d', s + '.json'), v) for s, v in shards.items()]
+    for name, obj in files:
+        with open(os.path.join(root, name), 'w', encoding='utf-8') as f:
+            json.dump(obj, f, ensure_ascii=False, separators=(',', ':'), allow_nan=False)
+
+
+def audit_extras(root, vids, cids, key):
+    """Re-read the folder from disk. Returns a list of problems (empty when it is good)."""
+    bad = []
+    want_files = {'subs.json'} | {f'd/{i:02x}.json' for i in range(256)}
+    have_files = {os.path.relpath(os.path.join(p, n), root).replace(os.sep, '/')
+                  for p, _, names in os.walk(root) for n in names}
+    bad += [f'missing file {n}' for n in sorted(want_files - have_files)]
+    bad += [f'unexpected file {n}' for n in sorted(have_files - want_files)]
+
+    def unique(pairs):
+        d = dict(pairs)
+        if len(d) != len(pairs):
+            raise ValueError('a key appears twice')
+        return d
+
+    def count_ok(x):
+        return x is None or (type(x) is int and x >= 0)
+
+    seen = collections.Counter()
+    for name in sorted(have_files):
+        with open(os.path.join(root, name), 'rb') as f:
+            raw = f.read()
+        if key and key.encode('utf-8') in raw:
+            bad.append(f'{name}: contains the API key')
+        if name not in want_files:
+            continue
+        try:
+            obj = json.loads(raw.decode('utf-8'), object_pairs_hook=unique)
+            if not isinstance(obj, dict):
+                raise ValueError('not an object')
+        except ValueError as e:
+            bad.append(f'{name}: {e}')
+            continue
+        if name == 'subs.json':
+            if set(obj) != set(cids):
+                bad.append(f'subs.json: {len(set(cids) - set(obj))} channels missing, {len(set(obj) - set(cids))} extra')
+            bad += [f'subs.json: odd count for {c}' for c, n in obj.items() if not count_ok(n)]
+            continue
+        for vid, row in obj.items():
+            seen[vid] += 1
+            if name != f'd/{shard_of(vid)}.json':
+                bad.append(f'{vid}: in the wrong shard {name}')
+            if not (isinstance(row, list) and len(row) == 3 and count_ok(row[0]) and count_ok(row[1])
+                    and isinstance(row[2], str)):
+                bad.append(f'{vid}: odd row')
+    wrong = [v for v in vids if seen[v] != 1]
+    if wrong:
+        bad.append(f'{len(wrong)} videos not present exactly once, e.g. {wrong[:3]}')
+    if set(seen) - set(vids):
+        bad.append(f'{len(set(seen) - set(vids))} videos that are not in data.json')
+    return bad
+
+
+def swap_extras(new, live, old):
+    """extra -> extra.old, extra.new -> extra, delete extra.old. A failed swap puts the old folder back."""
+    had = os.path.isdir(live)
+    if had:
+        retry(os.rename, live, old)
+    try:
+        retry(os.rename, new, live)
+    except BaseException:
+        if had:
+            retry(os.rename, old, live)
+        raise
+    if had:
+        try:
+            retry(shutil.rmtree, old)
+        except OSError as e:
+            log(f'extras: the new extra/ is in place, but extra.old/ could not be deleted: {e}')
+
+
+def stage_extras(net, workers, refresh=False):
+    """Returns 0 when extra/ was replaced, 1 when it was left as it was."""
+    if not net.key:
+        log('extras: needs a YouTube Data API key. Set YT_API_KEY, or pass --key once (and leave out --no-api).')
+        return 1
+    logging.getLogger('urllib3').setLevel(logging.CRITICAL)   # its warnings quote the request URL, key included
+    try:
+        return _extras(net, workers, refresh)
+    except Exception as e:  # noqa: BLE001 - no traceback: it could show the request URL
+        log(f'extras: failed: {type(e).__name__}: {scrub(e, net.key)}')
+        return 1
+
+
+def _extras(net, workers, refresh):
+    with open(DATA, encoding='utf-8') as f:
+        d = json.load(f)
+    vids = [r[0] for r in d['v']]
+    cids = [c[0] for c in d['c']]
+    vrec, vleft = fetch_extras(net, 'extras_videos', 'id', vids, video_extras, workers, refresh)
+    crec, cleft = [{}, cids] if vleft else fetch_extras(net, 'extras_channels', 'cid', cids, channel_extras,
+                                                        workers, refresh)
+    if vleft or cleft:
+        chans = 'channels not started' if vleft else f'{len(cleft)} of {len(cids)} channels not fetched'
+        log(f'extras: incomplete: {len(vleft)} of {len(vids)} videos not fetched, {chans}.')
+        log('extras: extra/ was left as it was. What was fetched is kept in tools/cache; run the same command again'
+            + (' without --refresh to fetch only what is missing from the cache.' if refresh else '.'))
+        return 1
+
+    cached = {r['id']: r['d'] for r in Store('details').load() if r.get('d')}
+    subs = {c: crec[c]['subs'] for c in cids}
+    shards = {f'{i:02x}': {} for i in range(256)}
+    gone = 0
+    for vid in vids:
+        r = vrec[vid]
+        if r.get('gone'):
+            gone += 1
+            row = [None, None, clean_text(cached.get(vid))]
+        else:
+            row = [r['likes'], r['comments'], r['desc']]
+        shards[shard_of(vid)][vid] = row
+
+    live = os.path.join(ROOT, 'extra')
+    new, old = live + '.new', live + '.old'
+    if os.path.isdir(old):
+        if os.path.isdir(live):
+            retry(shutil.rmtree, old)
+        else:   # a swap was cut short: the old folder is still the good one
+            retry(os.rename, old, live)
+    if os.path.isdir(new):
+        retry(shutil.rmtree, new)
+    write_extras(new, subs, shards)
+    bad = audit_extras(new, vids, cids, net.key)
+    if bad:
+        log(f'extras: audit FAILED, extra/ was left as it was ({len(bad)} problems):')
+        for b in bad[:20]:
+            log('  ' + scrub(b, net.key))
+        return 1
+    swap_extras(new, live, old)
+
+    rows = [row for s in shards.values() for row in s.values()]
+    sizes = {f'd/{s}.json': os.path.getsize(os.path.join(live, 'd', s + '.json')) for s in shards}
+    total = sum(sizes.values()) + os.path.getsize(os.path.join(live, 'subs.json'))
+    big = max(sizes, key=sizes.get)
+    log(f'extras: wrote extra/ (audit passed): {len(vids)} videos in 256 files, {len(cids)} channels')
+    log(f'  null likes {sum(r[0] is None for r in rows)}, null comment counts {sum(r[1] is None for r in rows)}, '
+        f'empty descriptions {sum(not r[2] for r in rows)}, null subscriber counts {sum(n is None for n in subs.values())}')
+    log(f'  videos YouTube no longer returns: {gone}')
+    log(f'  total {total / 1e6:.1f} MB; largest shard {big} {sizes[big] / 1e3:.0f} KB')
+    return 0
+
+
 # ---------------------------------------------------------------- safe save, and `finish`
 SAVE_LOCK = threading.Lock()
 
@@ -1316,7 +1579,8 @@ def main():
         pass
     ap = argparse.ArgumentParser(description=__doc__, formatter_class=argparse.RawDescriptionHelpFormatter)
     ap.add_argument('stage', choices=['search', 'details', 'channels', 'discover', 'grow', 'avatars', 'build', 'audit', 'all',
-                                      'save', 'finish'])
+                                      'save', 'finish', 'extras'])
+    ap.add_argument('--refresh', action='store_true', help='extras: fetch every video and channel again')
     ap.add_argument('--extended', action='store_true', help='search: also run extra queries on busy days')
     ap.add_argument('--busy', type=int, default=30, help='search: unique videos from base queries that make a day busy')
     ap.add_argument('--search-rate', type=float, default=0.8, help='search: requests per second (YouTube blocks fast searching)')
@@ -1335,6 +1599,8 @@ def main():
             f.write(a.key.strip())
     net = Net(a.rate)
     net.key = '' if a.no_api else api_key()
+    if a.stage == 'extras':   # Data API only: nothing below (youtube.com, innertube) is needed
+        sys.exit(stage_extras(net, a.workers, a.refresh))
     if net.key:
         log('using the YouTube Data API for video details and channel pictures')
     if a.stage not in ('build',) and not (a.stage == 'audit' and not a.sample):

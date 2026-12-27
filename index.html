@@ -4,6 +4,10 @@
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width,initial-scale=1">
 <title>DashTube</title>
+<script>
+// the saved look and theme, set before first paint (the 2015 look is always light)
+(() => { let s = {}; try { s = JSON.parse(localStorage.getItem('dt_settings')) || {}; } catch (e) {} const h = document.documentElement, old = s.ui === '2015', t = old ? 'light' : s.theme; h.setAttribute('data-ui', old ? '2015' : 'modern'); if (t === 'light' || t === 'dark') h.setAttribute('data-theme', t); })();
+</script>
 <link rel="preconnect" href="https://fonts.googleapis.com">
 <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
 <link href="https://fonts.googleapis.com/css2?family=Lilita+One&family=Roboto:wght@400;500;700;900&display=swap" rel="stylesheet">
@@ -57,7 +61,7 @@ body.tmo .tip{display:none}
 .tm .src{font-size:12.5px;color:var(--mut);margin:14px 0 0;line-height:1.45}
 .tmx{margin-top:18px}
 .wrap{display:grid;grid-template-columns:240px minmax(0,1fr)}
-body.mini .wrap{grid-template-columns:minmax(0,1fr)}body.mini nav.side{display:none}
+body.nonav .wrap{grid-template-columns:minmax(0,1fr)}body.nonav nav.side{display:none}
 nav.side{position:sticky;top:60px;height:calc(100vh - 60px);overflow-y:auto;padding:12px;scrollbar-width:thin}
 .nv{display:flex;align-items:center;gap:18px;min-height:44px;padding:0 12px;border-radius:10px;font-size:15px}
 button.nv{width:100%;border:0;background:none;cursor:pointer;text-align:left}
@@ -118,7 +122,7 @@ img.av{display:block;object-fit:cover;background:var(--chip)}
 .cmbar{display:flex;flex-wrap:wrap;gap:8px;align-items:center;margin-bottom:16px}
 .ct{display:grid;grid-template-columns:40px minmax(0,1fr);gap:12px;margin-bottom:18px}
 .ct img,.ct .av{width:40px;height:40px;border-radius:50%;background:var(--chip)}
-.ct .who{font-size:13px;font-weight:500}.ct .who span{color:var(--mut);font-weight:400}
+.ct>div{min-width:0}.ct .who{font-size:13px;font-weight:500;overflow-wrap:anywhere}.ct .who span{color:var(--mut);font-weight:400}
 .ct p{margin:4px 0;white-space:pre-wrap;overflow-wrap:anywhere;font-size:14px;line-height:1.45}
 .ct .lk{font-size:13px;color:var(--mut)}
 .note{background:var(--chip);border-radius:12px;padding:14px 16px;font-size:14px;margin-bottom:14px}.note p{margin:6px 0}
@@ -137,6 +141,13 @@ h1.vt{font-size:21px;font-weight:700;line-height:1.3;margin:14px 0 12px;overflow
 .pill:hover{background:var(--chip2)}.pill.dark{background:var(--ink);color:var(--bg)}.pill.on{background:var(--acc);color:#0f0f0f}
 .pill:disabled{opacity:.45;cursor:default}
 .note .pill{background:var(--bg)}
+.cmst{font-size:13px;color:var(--mut);margin:0 0 14px}
+.cmprog{margin:0 0 14px}
+.cmfoot{display:flex;flex-wrap:wrap;gap:8px}.cmfoot .pill[aria-disabled=true]{opacity:.45;cursor:default}
+.cmsw{display:inline-flex;align-items:center;gap:8px;height:40px;padding:0 6px;border:0;border-radius:10px;background:none;cursor:pointer;font-size:14px;font-weight:500}
+.cmsw::before{content:"";flex:none;width:34px;height:20px;border-radius:10px;background:radial-gradient(circle 7px at 10px 10px,#fff 96%,#0000) var(--mut)}
+.cmsw[aria-checked=true]::before{background:radial-gradient(circle 7px at 24px 10px,#fff 96%,#0000) #5c9413}
+html[data-ui="2015"] .cmsw[aria-checked=true]::before{background-color:#167ac6}
 .info{background:var(--chip);border-radius:12px;padding:14px 16px;margin-top:14px;font-size:14px}
 .info .k{display:grid;grid-template-columns:repeat(auto-fit,minmax(140px,1fr));gap:10px 18px;margin:12px 0}
 .info .k span{display:block;color:var(--mut);font-size:13px}
@@ -154,7 +165,7 @@ h1.vt{font-size:21px;font-weight:700;line-height:1.3;margin:14px 0 12px;overflow
 @media(max-width:1000px){.wrap{grid-template-columns:minmax(0,1fr)}
  nav.side{position:fixed;left:0;top:0;height:100%;width:270px;z-index:50;background:var(--bg);transform:translateX(-104%);transition:transform .2s;box-shadow:0 0 40px rgba(0,0,0,.3)}
  body.dr nav.side{transform:none}body.dr .scrim{display:block;position:fixed;inset:0;z-index:45;background:rgba(0,0,0,.45)}
- body.mini nav.side{display:block}}
+ body.nonav nav.side{display:block}}
 @media(max-width:860px){header{grid-template-columns:auto minmax(0,1fr) auto;gap:10px}.capl{display:none}.cap{padding:0 12px;gap:8px}.capsule{grid-template-columns:minmax(0,1fr)}}
 @media(max-width:600px){header{gap:6px;padding:0 8px}.logo{font-size:19px;padding:6px 4px}.logo small{display:none}.search button{width:44px}.search input{padding:0 12px}
  .cap{padding:0 10px;font-size:13px;gap:7px}.tm{left:8px;right:8px;top:64px;width:auto;max-height:calc(100vh - 72px);padding:4px 14px 14px}.ups{grid-template-columns:repeat(3,minmax(0,1fr))}
@@ -163,6 +174,9 @@ h1.vt{font-size:21px;font-weight:700;line-height:1.3;margin:14px 0 12px;overflow
 @media(max-width:400px){.logo span{display:none}.search button{width:40px}}
 @media(prefers-reduced-motion:reduce){*{transition:none!important}}
 </style>
+<link rel="stylesheet" href="ui/settings.css">
+<link rel="stylesheet" href="ui/classic.css">
+<link rel="stylesheet" href="ui/classic-watch.css">
 </head>
 <body>
 <header>
@@ -191,6 +205,7 @@ h1.vt{font-size:21px;font-weight:700;line-height:1.3;margin:14px 0 12px;overflow
   <button class="nv" type="button" data-act="tm"><svg width="24" height="24" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M5 4h14M5 20h14M7 4c0 5 10 5 10 8s-10 3-10 8M17 4c0 5-10 5-10 8s10 3 10 8"/></svg>Time machine</button>
   <a class="nv" data-k="later" href="#later"><svg width="24" height="24" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round"><circle cx="12" cy="12" r="9"/><path d="M12 7v5l3 2"/></svg>Watch later<span class="n" id="nlater"></span></a>
   <a class="nv" data-k="history" href="#history"><svg width="24" height="24" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round"><path d="M3.5 12a8.5 8.5 0 1 0 2.6-6.1M3.5 4.5v4.5H8M12 8v4l3 2"/></svg>History</a>
+  <a class="nv" data-k="settings" href="#settings"><svg width="24" height="24" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><circle cx="12" cy="12" r="3"/><path d="M19.4 15a1.65 1.65 0 0 0 .33 1.82l.06.06a2 2 0 1 1-2.83 2.83l-.06-.06a1.65 1.65 0 0 0-1.82-.33 1.65 1.65 0 0 0-1 1.51V21a2 2 0 1 1-4 0v-.09A1.65 1.65 0 0 0 9 19.4a1.65 1.65 0 0 0-1.82.33l-.06.06a2 2 0 1 1-2.83-2.83l.06-.06a1.65 1.65 0 0 0 .33-1.82 1.65 1.65 0 0 0-1.51-1H3a2 2 0 1 1 0-4h.09A1.65 1.65 0 0 0 4.6 9a1.65 1.65 0 0 0-.33-1.82l-.06-.06a2 2 0 1 1 2.83-2.83l.06.06a1.65 1.65 0 0 0 1.82.33H9a1.65 1.65 0 0 0 1-1.51V3a2 2 0 1 1 4 0v.09a1.65 1.65 0 0 0 1 1.51 1.65 1.65 0 0 0 1.82-.33l.06-.06a2 2 0 1 1 2.83 2.83l-.06.06a1.65 1.65 0 0 0-.33 1.82V9a1.65 1.65 0 0 0 1.51 1H21a2 2 0 1 1 0 4h-.09a1.65 1.65 0 0 0-1.51 1z"/></svg>Settings</a>
   <hr>
   <h3>Channels</h3>
   <div id="chans"></div>
@@ -316,7 +331,60 @@ const store = {
   get(k, d) { try { const s = localStorage.getItem(k); const x = s ? JSON.parse(s) : d; return Array.isArray(x) ? x : d; } catch (e) { return d; } },
   set(k, v) { try { localStorage.setItem(k, JSON.stringify(v)); } catch (e) {} }
 };
-let later = [], hist = [], curL = [], shown = 0;
+let later = [], hist = [], subs = [], curL = [], curR = null, shown = 0;
+
+// ---- settings (kept in this browser; anything missing or broken falls back to the default) ----
+const DEF = {ui: 'modern', theme: 'system', cmOrder: 'relevance', cmOld: true, autoplay: false};
+const VALID = {ui: x => x === 'modern' || x === '2015', theme: x => ['system', 'light', 'dark'].includes(x), cmOrder: x => ['relevance', 'newest', 'oldest'].includes(x), cmOld: x => typeof x === 'boolean', autoplay: x => typeof x === 'boolean'};
+const S = (() => { let x = {}; try { x = JSON.parse(localStorage.getItem('dt_settings')) || {}; } catch (e) {} return Object.fromEntries(Object.keys(DEF).map(k => [k, VALID[k](x[k]) ? x[k] : DEF[k]])); })();
+const root = document.documentElement;
+// The 2015 look needs its ui/*.js files; without them the page stays modern.
+const hooksOK = () => ['shell', 'home', 'list', 'channel', 'watch'].every(k => typeof window.DT.classic?.[k] === 'function');
+const classic = () => root.dataset.ui === '2015';
+function applyLook() {
+  const old = S.ui === '2015' && hooksOK(), t = old ? 'light' : S.theme;
+  root.dataset.ui = old ? '2015' : 'modern';
+  if (t === 'system') root.removeAttribute('data-theme'); else root.dataset.theme = t;
+}
+function setSetting(k, v) {
+  if (!Object.hasOwn(VALID, k) || !VALID[k](v)) return;
+  const changed = S[k] !== v;
+  S[k] = v;
+  try { localStorage.setItem('dt_settings', JSON.stringify(S)); } catch (e) {}
+  if (k === 'theme') applyLook();
+  else if (k === 'ui' && changed) {
+    applyLook();
+    if (V.length) {
+      if (hooksOK()) window.DT.classic.shell();
+      document.body.classList.remove('dr');
+      route();
+      if (classic() && !SUBS) loadSubs().then(() => { if (!SUBS || !classic()) return; redrawGuide(); if (view === 'watch') refreshSubs(); else route(); });
+    }
+  } else if (k === 'autoplay') {
+    document.querySelectorAll('[data-act=autoplay]').forEach(b => b.setAttribute('aria-checked', String(v)));
+    syncAutoplay();
+  }
+  document.dispatchEvent(new CustomEvent('dt:setting', {detail: {key: k, value: v}}));
+}
+function resetSettings() { Object.keys(DEF).forEach(k => setSetting(k, DEF[k])); if (view === 'settings') route(); }
+
+// ---- extra data: subscriber counts, likes and full descriptions ----
+let SUBS = null, subsP = null;
+const loadSubs = () => subsP || (subsP = fetch('extra/subs.json').then(r => r.ok ? r.json() : null).then(j => { SUBS = j; }).catch(() => {}));
+const SHARD = {};
+function extra(id) {
+  const k = (hs(String(id)) & 255).toString(16).padStart(2, '0');
+  const p = SHARD[k] || (SHARD[k] = fetch(`extra/d/${k}.json`).then(r => { if (!r.ok) throw 0; return r.json(); }).catch(() => { delete SHARD[k]; return null; }));
+  return p.then(j => { const e = j && Object.hasOwn(j, id) ? j[id] : null; return Array.isArray(e) ? {likes: e[0] ?? null, comments: e[1] ?? null, desc: String(e[2] || '')} : null; }).catch(() => null);
+}
+const subsOf = cid => SUBS && typeof SUBS[cid] === 'number' ? SUBS[cid] : null;
+// "3 weeks ago", counted from the frozen day; anything after it shows its date
+function relDay(day) {
+  if (day >= HI) return fmtDate(day);
+  const n = Math.max(1, Math.round((Date.parse(HI) - Date.parse(day)) / 864e5));
+  const [x, w] = n < 7 ? [n, 'day'] : n < 30 ? [Math.floor(n / 7), 'week'] : n < 365 ? [Math.min(11, Math.floor(n / 30)), 'month'] : [Math.floor(n / 365), 'year'];
+  return plural(x, w) + ' ago';
+}
 let q = '', year = 'all', sort = 'views', view = 'home';
 
 // ---- the frozen range ("time machine"): which upload days are shown, kept in the address as ?at=… ----
@@ -375,6 +443,7 @@ function applyWin() {
   document.getElementById('captip').textContent = i.tip;
   capb.setAttribute('aria-label', `${i.pre}${i.label}. Open the time machine.`);
   renderChans();
+  if (hooksOK()) window.DT.classic.shell();
   if (!tmEl.hidden) renderTM();
 }
 function setWin(w) { win = w; applyWin(); writeWin(); route(); }
@@ -420,17 +489,17 @@ const mini = v => `<a class="mini" href="#w-${enc(v.id)}"><div class="th">${thum
 const sortL = L => L.slice().sort({views: (a, b) => b.views - a.views, new: (a, b) => b.ts - a.ts, old: (a, b) => a.ts - b.ts, long: (a, b) => b.len - a.len, short: (a, b) => a.len - b.len}[sort]);
 const PAGE = 60;
 const moreBtn = () => shown < curL.length ? `<div class="moreb" id="moreb"><button class="pill" data-act="more">Show ${fmtN(Math.min(PAGE, curL.length - shown))} more of ${fmtN(curL.length - shown)}</button></div>` : '';
-function gridHTML(L) { curL = L; shown = Math.min(PAGE, L.length); return `<div class="grid" id="grid">${L.slice(0, shown).map(card).join('')}</div>${moreBtn()}`; }
+function gridHTML(L, render, cls) { curL = L; curR = render || card; shown = Math.min(PAGE, L.length); return `<div class="${esc(cls || 'grid')}" id="grid">${L.slice(0, shown).map(x => curR(x)).join('')}</div>${moreBtn()}`; }
 function showMore() {
   const g = document.getElementById('grid'); if (!g || shown >= curL.length) return;
   const next = curL.slice(shown, shown + PAGE); shown += next.length;
-  g.insertAdjacentHTML('beforeend', next.map(card).join(''));
+  g.insertAdjacentHTML('beforeend', next.map(x => curR(x)).join(''));
   const mb = document.getElementById('moreb'); if (mb) mb.outerHTML = moreBtn(); observe();
 }
 const io = 'IntersectionObserver' in window ? new IntersectionObserver(es => { if (es.some(e => e.isIntersecting)) showMore(); }, {rootMargin: '800px'}) : null;
 function observe() { if (!io) return; io.disconnect(); const mb = document.getElementById('moreb'); if (mb) io.observe(mb); }
 const unfreeze = () => win.kind === 'all' ? '' : ' <button class="pill" data-act="tmreset">Unfreeze</button>';
-const foot = () => `<footer class="foot">DashTube lists Geometry Dash videos uploaded to YouTube before January 16, 2017, the day update 2.1 came out: ${fmtN(V.length)} of them, each with at least 1,000 views${win.kind === 'all' ? '' : ` (${fmtN(W.length)} in the range you froze on)`}. They were found through YouTube search and by going through Geometry Dash channels’ uploads. A video is listed when its title, tags or description name Geometry Dash (including its Russian, Korean, Japanese and Chinese names), or when it comes from a channel that is mostly Geometry Dash and its title names a Geometry Dash level, creator or difficulty. Uploads from channels named after the game are listed too, unless they are about something else, such as another game or music. Videos about other games are left out even when their tags mention Geometry Dash, and so are songs uploaded before the game used them. Upload dates are Pacific time, the way YouTube shows them. Dates, lengths, view counts, channel names and pictures were read from YouTube in late November 2026, so views, names and pictures are today’s, not 2016’s. Update dates come from the official Geometry Dash wiki and App Store version history. Thumbnails, channel pictures and the player are YouTube’s. Inspired by <a href="https://hackertube.org/"><u>HackerTube</u></a>. Not affiliated with YouTube or RobTop Games.</footer>`;
+const foot = () => `<footer class="foot">DashTube lists Geometry Dash videos uploaded to YouTube before January 16, 2017, the day update 2.1 came out: ${fmtN(V.length)} of them, each with at least 1,000 views${win.kind === 'all' ? '' : ` (${fmtN(W.length)} in the range you froze on)`}. They were found through YouTube search and by going through Geometry Dash channels’ uploads. A video is listed when its title, tags or description name Geometry Dash (including its Russian, Korean, Japanese and Chinese names), or when it comes from a channel that is mostly Geometry Dash and its title names a Geometry Dash level, creator or difficulty. Uploads from channels named after the game are listed too, unless they are about something else, such as another game or music. Videos about other games are left out even when their tags mention Geometry Dash, and so are songs uploaded before the game used them. Upload dates are Pacific time, the way YouTube shows them. Dates, lengths, view counts, channel names and pictures were read from YouTube in late November 2026, so views, names and pictures are today’s, not 2016’s. Update dates come from the official Geometry Dash wiki and App Store version history. Thumbnails, channel pictures and the player are YouTube’s. Inspired by <a href="https://hackertube.org/"><u>HackerTube</u></a>. Not affiliated with YouTube or RobTop Games.${classic() ? ' Likes, subscriber counts and descriptions were read from YouTube in late December 2026. Dislike counts are estimates from <a href="https://returnyoutubedislike.com/">Return YouTube Dislike</a>.' : ''}</footer>`;
 
 function capsule() {
   const i = winInfo(), months = [];
@@ -469,45 +538,101 @@ function updSel() {
   const cur = win.kind === 'all' ? 'any' : win.kind === 'upd' && win.a === win.b && !win.earlier ? UPD[win.a][0] : 'custom';
   return `<label class="sl">Update <select id="updsel" class="sort">${cur === 'custom' ? '<option value="custom" selected>Custom</option>' : ''}<option value="any"${cur === 'any' ? ' selected' : ''}>Any</option>${UPD.map(u => `<option value="${u[0]}"${cur === u[0] ? ' selected' : ''}>${u[0] === 'pre' ? 'Before 1.0' : u[0]}</option>`).join('')}</select></label>`;
 }
+let navKey = null;
 function setNav(k) {
+  navKey = k;
   document.querySelectorAll('.nv').forEach(a => a.classList.toggle('on', !!k && a.dataset.k === k));
   document.getElementById('nlater').textContent = later.length ? later.length : '';
+  if (classic()) window.DT.classic.nav?.(k);
 }
+function redrawGuide() { if (classic()) window.DT.classic.guide?.(); setNav(navKey); }
+const page = (h, key) => { app.innerHTML = h + foot(); observe(); setNav(key); };
 function renderChans() {
   const cc = {}; W.forEach(v => { (cc[v.cid] = cc[v.cid] || {ch: v.ch, n: 0}).n++; });
   document.getElementById('chans').innerHTML = Object.entries(cc).sort((a, b) => b[1].n - a[1].n || a[1].ch.localeCompare(b[1].ch)).slice(0, 10)
     .map(([cid, o]) => `<a class="nv" data-k="c-${enc(cid)}" href="#c-${enc(cid)}">${avHTML(cid, o.ch, 24)}${esc(o.ch)}<span class="n">${fmtN(o.n)}</span></a>`).join('');
 }
-function showHome(cat) {
+function showHome(cat, all) {
   view = 'home';
   let L = W.filter(v => (!cat || v.cat === cat) && (year === 'all' || v.day.startsWith(year)));
   if (q) { const t = q.toLowerCase(); L = L.filter(v => v.s.includes(t)); }
   L = sortL(L);
-  let h = !q && !cat ? capsule() : !q ? `<div class="ph"><h1>${esc(CAT[cat][1])}</h1><p>${esc(CAT[cat][2])}</p></div>` : '';
+  const key = cat || (all ? 'all' : 'home');
+  if (classic()) return page(window.DT.classic.home({cat, all: !!all, L}), key);
+  let h = !q && !cat && !all ? capsule() : q ? '' : `<div class="ph"><h1>${cat ? esc(CAT[cat][1]) : 'All videos'}</h1>${cat ? `<p>${esc(CAT[cat][2])}</p>` : ''}</div>`;
   h += chips(cat);
   const lead = q ? `${plural(L.length, 'result')} for “${esc(q)}”${cat ? ' in ' + esc(CAT[cat][1]) : ''}` : `${plural(L.length, 'video')}${year === 'all' ? '' : ' from ' + year}`;
   h += `<div class="rh"><span>${lead}</span><span class="rg">${q ? '<button class="pill" data-act="clear">Clear search</button>' : ''}${updSel()}${sortSel()}</span></div>`;
   h += L.length ? gridHTML(L) : `<div class="empty"><p class="big">${win.kind === 'all' ? 'Nothing from before Jan 16, 2017 matches.' : 'Nothing in the range you froze on matches.'}</p><p>Try another word, a different year or a different shelf.</p>${unfreeze()}</div>`;
-  app.innerHTML = h + foot(); observe();
-  setNav(cat || 'home');
+  page(h, key);
 }
-function upNext(v) {
+function upNext(v, n = 12) {
   const a = W.filter(x => x.id !== v.id && x.cid === v.cid).sort((x, y) => y.views - x.views).slice(0, 4);
   const b = W.filter(x => x.id !== v.id && x.cid !== v.cid && x.cat === v.cat).sort((x, y) => y.views - x.views);
-  return [...a, ...b].slice(0, 12);
+  const L = [...a, ...b].slice(0, n);
+  // the 2015 look has a full column beside the player: top it up with the most viewed videos in the range
+  if (classic() && L.length < n) { const got = new Set([v.id, ...L.map(x => x.id)]); for (const x of W) { if (L.length >= n) break; if (!got.has(x.id)) L.push(x); } }
+  return L;
 }
-function laterBtn(id) { const on = later.includes(id); return `<button class="pill${on ? ' on' : ''}" data-act="later" data-id="${esc(id)}" aria-pressed="${on}">${on ? '✓ Saved' : 'Watch later'}</button>`; }
+function laterBtn(id) {
+  if (classic() && window.DT.classic.laterBtn) return window.DT.classic.laterBtn(id);
+  const on = later.includes(id); return `<button class="pill${on ? ' on' : ''}" data-act="later" data-id="${esc(id)}" aria-pressed="${on}">${on ? '✓ Saved' : 'Watch later'}</button>`;
+}
+
+// ---- player and autoplay ----
+// autoFor: the video autoplay is moving to (only that one starts by itself)
+// ran: the videos of the current autoplay run, so it does not go back to them
+let autoFor = '', watchId = '', ytApi = null, ytPlayer = null, ytFrame = null;
+const ran = new Set();
+function playerHTML(v) {
+  const url = ytUrl(v.id);
+  if (!EMBED) return `<a class="player" href="${url}" target="_blank" rel="noopener" aria-label="Play on YouTube: ${esc(v.t)}">${thumb(v)}<span class="sh"></span><span class="play"><svg width="34" height="34" viewBox="0 0 24 24" fill="currentColor"><path d="M8 5v14l11-7z"/></svg></span><span class="pcap"><span>Plays on YouTube, in a new tab</span><span>${fmtDur(v.len)}</span></span></a>`;
+  const src = `https://www.youtube-nocookie.com/embed/${encodeURIComponent(v.id)}?rel=0&enablejsapi=1&origin=${encodeURIComponent(location.origin)}${autoFor === v.id ? '&autoplay=1' : ''}`;
+  return `<iframe id="ytp" src="${esc(src)}" title="${esc(v.t)}" style="position:absolute;inset:0;width:100%;height:100%;border:0" allow="accelerometer; autoplay; clipboard-write; encrypted-media; gyroscope; picture-in-picture; web-share" referrerpolicy="strict-origin-when-cross-origin" allowfullscreen></iframe>`;
+}
+function loadYT() {
+  return ytApi || (ytApi = new Promise((res, rej) => {
+    if (window.YT?.Player) return res();
+    const prev = window.onYouTubeIframeAPIReady;
+    window.onYouTubeIframeAPIReady = () => { prev?.(); res(); };
+    const s = document.createElement('script'); s.src = 'https://www.youtube.com/iframe_api';
+    s.onerror = () => { ytApi = null; s.remove(); rej(new Error('iframe_api')); };
+    document.head.appendChild(s);
+  }));
+}
+// Listens to the player that is already on the page, so switching autoplay on does not reload it.
+// Switching it off needs nothing: the setting is checked when the video ends.
+function syncAutoplay() {
+  const f = document.getElementById('ytp');
+  if (!S.autoplay || view !== 'watch' || !f || f === ytFrame) return;
+  loadYT().then(() => {
+    if (!S.autoplay || f === ytFrame || f !== document.getElementById('ytp')) return;
+    ytFrame = f;
+    ytPlayer = new window.YT.Player(f, {events: {onStateChange: e => { if (e.data === 0) ended(f); }}});
+  }).catch(() => {});
+}
+function ended(f) {
+  if (!S.autoplay || view !== 'watch' || f !== document.getElementById('ytp') || !BY[watchId]) return;
+  ran.add(watchId);
+  const nx = upNext(BY[watchId], Infinity).find(x => !ran.has(x.id)) || W.find(x => !ran.has(x.id));
+  if (nx) { ran.add(nx.id); autoFor = nx.id; location.hash = 'w-' + enc(nx.id); }
+}
+function dropPlayer() { try { ytPlayer?.destroy(); } catch (e) {} ytPlayer = ytFrame = null; }
+
 function showWatch(id) {
-  view = 'watch';
+  if (autoFor !== id && !(view === 'watch' && watchId === id)) ran.clear();   // opened by the user, not by autoplay
+  view = 'watch'; watchId = id;
   const v = BY[id], url = ytUrl(v.id), n = W.filter(x => x.cid === v.cid).length, c = CAT[v.cat], i = winInfo();
   hist = [id, ...hist.filter(x => x !== id)].slice(0, 60); store.set('dt_hist', hist);
-  const player = EMBED
-    ? `<div class="player"><iframe src="https://www.youtube-nocookie.com/embed/${encodeURIComponent(v.id)}?rel=0" title="${esc(v.t)}" allow="accelerometer; autoplay; clipboard-write; encrypted-media; gyroscope; picture-in-picture; web-share" referrerpolicy="strict-origin-when-cross-origin" allowfullscreen></iframe></div>`
-    : `<a class="player" href="${url}" target="_blank" rel="noopener" aria-label="Play on YouTube: ${esc(v.t)}">${thumb(v)}<span class="sh"></span><span class="play"><svg width="34" height="34" viewBox="0 0 24 24" fill="currentColor"><path d="M8 5v14l11-7z"/></svg></span><span class="pcap"><span>Plays on YouTube, in a new tab</span><span>${fmtDur(v.len)}</span></span></a>`;
+  if (CM.id !== id) newComments(id);
   const out = inWin(v) ? '' : `<div class="note warn"><span>Uploaded ${fmtDate(v.pub)}, during ${v.era ? 'update ' + UPD[v.era][0] : 'the months before 1.0'}: outside the range you froze on (${esc(i.pre + i.label)}).</span><button class="pill" data-act="tmreset">Unfreeze</button></div>`;
-  const nx = upNext(v);
-  app.innerHTML = `<div class="watch"><div>
-${player}
+  if (classic()) {
+    page(window.DT.classic.watch({v, nx: upNext(v, 20), out}), null);
+    window.DT.classic.afterWatch?.(v);
+  } else {
+    const nx = upNext(v);
+    page(`<div class="watch"><div>
+${EMBED ? `<div class="player">${playerHTML(v)}</div>` : playerHTML(v)}
 ${out}
 <h1 class="vt">${esc(v.t)}</h1>
 <div class="chan"><a class="avl" href="#c-${enc(v.cid)}" aria-label="${esc(v.ch)}">${avHTML(v.cid, v.ch, 42)}</a><div><a class="cn" href="#c-${enc(v.cid)}">${esc(v.ch)}</a><div class="cs">${plural(n, 'video')} ${win.kind === 'all' ? 'in this archive' : 'in the frozen range'}</div></div>
@@ -516,14 +641,15 @@ ${out}
 <div class="k"><div><span>Upload time</span>${fmtTime(v.pub)}</div><div><span>Length</span>${fmtDur(v.len)}</div><div><span>Game version then</span><button class="lnk" data-upd="${UPD[v.era][0]}" title="Show everything from ${v.era ? 'update ' + UPD[v.era][0] : 'before 1.0'}"><u>${v.era ? UPD[v.era][0] : 'Before 1.0'}</u></button></div><div><span>Before 2.1 came out</span>${plural(days(v), 'day')}</div><div><span>Shelf</span><a href="#${c[0]}"><u>${esc(c[1])}</u></a></div></div>
 ${esc(c[2])} View count as read in late November 2026. <a href="${chUrl(v.cid)}" target="_blank" rel="noopener"><u>${esc(v.ch)} on YouTube</u></a></div>
 ${EMBED ? '<section class="cm" id="cm" aria-live="polite"></section>' : ''}
-</div><aside class="next"><h2>Up next</h2>${nx.length ? nx.map(mini).join('') : `<p class="cs">Nothing else in the range you froze on.</p>`}</aside></div>${foot()}`;
-  setNav(null);
-  if (EMBED) loadComments(v.id, true);
+</div><aside class="next"><h2>Up next</h2>${nx.length ? nx.map(mini).join('') : `<p class="cs">Nothing else in the range you froze on.</p>`}</aside></div>`, null);
+  }
+  autoFor = '';
+  if (EMBED) ensureComments();
+  syncAutoplay();
 }
 // ---- comments (self-hosted build only): YouTube Data API v3, key kept in this browser ----
 const ls = { get(k) { try { return localStorage.getItem(k) || ''; } catch (e) { return ''; } }, set(k, v) { try { v ? localStorage.setItem(k, v) : localStorage.removeItem(k); } catch (e) {} } };
 let ytKey = ls.get('dt_ytkey');
-const CM = {id: '', items: [], next: '', order: 'relevance', old: false, busy: false, err: ''};
 // A comment's day in US Pacific time, to compare with HI the same way upload days are.
 const PT = (() => { try { return new Intl.DateTimeFormat('en-US', {timeZone: 'America/Los_Angeles', year: 'numeric', month: '2-digit', day: '2-digit'}); } catch (e) { return null; } })();
 const ptDay = iso => {
@@ -531,73 +657,427 @@ const ptDay = iso => {
   if (PT) { const p = Object.fromEntries(PT.formatToParts(d).map(x => [x.type, x.value])); return `${p.year}-${p.month}-${p.day}`; }
   return new Date(d - 8 * 36e5).toISOString().slice(0, 10);
 };
-async function loadComments(id, fresh) {
-  if (fresh) Object.assign(CM, {id, items: [], next: '', busy: false, err: ''});
-  if (!ytKey || CM.busy) return renderComments();
-  CM.busy = true; renderComments();
-  const want = CM.id, q = new URLSearchParams({part: 'snippet', videoId: want, maxResults: '50', order: CM.order, textFormat: 'plainText', key: ytKey});
-  if (CM.next) q.set('pageToken', CM.next);
-  try {
-    const r = await fetch('https://www.googleapis.com/youtube/v3/commentThreads?' + q);
-    const j = await r.json().catch(() => ({}));
-    if (want !== CM.id) return;
-    if (!r.ok) {
-      const why = j.error?.errors?.[0]?.reason || '', msg = String(j.error?.message || r.status);
-      CM.err = why === 'commentsDisabled' ? 'Comments are turned off for this video.'
-        : why === 'quotaExceeded' ? 'This API key has used up its daily YouTube quota. It resets at midnight Pacific.'
-        : /API key not valid|keyInvalid/i.test(msg + why) ? 'YouTube rejected that API key. Check it, or remove it and paste another.'
-        : /referer|referrer/i.test(msg) ? 'This API key is not allowed on this website. Add this site to the key’s website restrictions in Google Cloud.'
-        : 'Comments could not load: ' + msg;
-      CM.next = '';
-    } else { CM.items.push(...(j.items || [])); CM.next = j.nextPageToken || ''; CM.err = ''; }
-  } catch (e) { if (want === CM.id) CM.err = 'Comments could not load. Check your connection.'; }
-  CM.busy = false; renderComments();
+// The API sorts only by relevance or newest and cannot filter by date, so pages are read and the rest is done here.
+// Two streams per video: relevance, and time (Newest and Oldest share it). The time stream is kept newest first.
+// ctl is set while a stream is being read; v is the open video's entry in cmCache.
+const CM_PAGE = 20, CM_REPS = 10, CM_KEEP = 5, cmCache = new Map();   // the last few videos' comments, least recently opened first
+const newStream = () => ({items: [], seen: new Set(), next: '', tokens: new Set(), done: false, err: '', stopped: new Set(), dry: 0, redo: false});
+const CM = {id: '', order: 'relevance', old: true, show: CM_PAGE, v: null, ctl: null, drawn: 0};
+function stopComments() { CM.ctl?.abort(); CM.ctl = null; CM.v?.rep.forEach(r => { r.ctl?.abort(); r.ctl = null; }); }
+function newComments(id) {
+  stopComments();
+  const v = cmCache.get(id) || {relevance: newStream(), time: newStream(), off: false, rep: new Map(), exp: new Set()};
+  cmCache.delete(id); cmCache.set(id, v);
+  if (cmCache.size > CM_KEEP) cmCache.delete(cmCache.keys().next().value);
+  v.rep.forEach(r => { r.open = false; r.show = CM_REPS; }); v.exp.clear();
+  Object.assign(CM, {id, order: S.cmOrder, old: S.cmOld, show: CM_PAGE, v});
 }
+const stream = () => CM.v[CM.order === 'relevance' ? 'relevance' : 'time'];
+// The instant the period ends: midnight Pacific at the start of HI, which is 07:00 or 08:00 UTC.
+let cutDay = '', cutTs = 0;
+function cut() {
+  if (!CM.old) return Infinity;
+  if (cutDay !== HI) { const t = Date.parse(HI + 'T07:00:00Z'); cutDay = HI; cutTs = ptDay(t) === HI ? t : t + 36e5; }
+  return cutTs;
+}
+const NO_DATE = Number.MAX_SAFE_INTEGER;
+const dayOf = c => c.day || (c.day = c.ts === NO_DATE ? '9999-99-99' : ptDay(c.ts));
+const web = (u, re = /^https?:\/\//) => re.test(u || '') ? u : '';
+// only what is shown is kept: a video can have close to 100,000 comments
+function slim(id, c, n) {
+  const ts = Date.parse(c.publishedAt);
+  return {id, who: c.authorDisplayName || 'YouTube user', pic: web(c.authorProfileImageUrl, /^https:\/\//), url: web(c.authorChannelUrl), text: c.textOriginal ?? c.textDisplay ?? '',
+    likes: c.likeCount || 0, n: n || 0, edited: !!c.updatedAt && c.updatedAt !== c.publishedAt, ts: isNaN(ts) ? NO_DATE : ts, day: ''};
+}
+// in a list sorted newest first: where the comments older than t begin
+function firstBefore(L, t) {
+  let a = 0, b = L.length;
+  while (a < b) { const m = (a + b) >> 1; if (L[m].ts < t) b = m; else a = m + 1; }
+  return a;
+}
+// the first CM.show comments of the current sort, and how many there are in all
+function cmView() {
+  const v = CM.v, max = cut(), inP = c => c.ts < max;
+  if (CM.order === 'relevance') { const m = v.relevance.items.filter(inP); return {vis: m.slice(0, CM.show), total: m.length}; }
+  const L = v.time.items, i = firstBefore(L, max);
+  if (CM.order === 'newest') return {vis: L.slice(i, i + CM.show), total: L.length - i};
+  let vis = L.slice(Math.max(i, L.length - CM.show)).reverse(), total = L.length - i;
+  if (!v.time.done) {   // until the end is reached, add the period's comments already read under Most relevant
+    const more = v.relevance.items.filter(c => inP(c) && !v.time.seen.has(c.id));
+    total += more.length;
+    vis = [...vis, ...more].sort((a, b) => a.ts - b.ts).slice(0, CM.show);
+  }
+  return {vis, total};
+}
+async function cmFetch(what, params, token, signal) {
+  const p = new URLSearchParams({part: 'snippet', ...params, maxResults: '100', textFormat: 'plainText', key: ytKey});
+  if (token) p.set('pageToken', token);
+  let r, j;
+  try {
+    r = await fetch(`https://www.googleapis.com/youtube/v3/${what}?` + p, {signal});
+    j = await r.json().catch(() => { if (r.ok) throw new Error('bad reply'); return {}; });
+  } catch (e) { return {err: 'Comments could not load. Check your connection.'}; }
+  if (r.ok) return {j};
+  const why = j.error?.errors?.[0]?.reason || '', msg = String(j.error?.message || r.status);
+  return {why, err: why === 'quotaExceeded' ? 'This API key has used up its daily YouTube quota. It resets at midnight Pacific.'
+    : /API key not valid|keyInvalid/i.test(msg + why) ? 'YouTube rejected that API key. Check it, or remove it and paste another.'
+    : /referer|referrer/i.test(msg) ? 'This API key is not allowed on this website. Add this site to the key’s website restrictions in Google Cloud.'
+    : 'Comments could not load: ' + msg};
+}
+// Reads only if what is on hand is not enough. After Stop or an error it waits for the button.
+function ensureComments() {
+  const s = stream();
+  if (!CM.v.off && !s.done && !s.err && !s.stopped.has(CM.order) && (CM.order === 'oldest' || cmView().total < CM.show)) readComments();
+  else renderComments();
+}
+// Oldest reads to the end; the others until CM.show comments from the period are found. There is no page limit.
+async function readComments() {
+  if (!ytKey || CM.ctl || !CM.v || CM.v.off || stream().done) return renderComments();
+  const ctl = CM.ctl = new AbortController(), v = CM.v, s = stream(), order = CM.order;
+  s.err = ''; s.stopped.delete(order); s.dry = 0;
+  renderComments(); CM.drawn = 0;
+  for (;;) {
+    const r = await cmFetch('commentThreads', {videoId: CM.id, order: order === 'relevance' ? 'relevance' : 'time'}, s.next, ctl.signal);
+    if (CM.ctl !== ctl) return;
+    if (r.err) {
+      if (r.why === 'commentsDisabled') v.off = true; else s.err = r.err;
+      if (r.why === 'invalidPageToken') restart(s);
+      break;
+    }
+    let added = 0, seen = 0;
+    for (const t of r.j.items || []) {
+      const c = t.snippet?.topLevelComment?.snippet;
+      const id = t.snippet?.topLevelComment?.id || t.id;   // the comment's own id: links and replies go by it
+      if (!c) continue;
+      if (s.seen.has(id)) { seen++; continue; }
+      const x = slim(id, c, t.snippet.totalReplyCount), L = s.items;
+      s.seen.add(id); added++;
+      if (order === 'relevance' || !L.length || L[L.length - 1].ts >= x.ts) L.push(x); else L.splice(firstBefore(L, x.ts), 0, x);
+    }
+    const next = r.j.nextPageToken || '';
+    if (added && !seen) s.redo = false;   // a page of nothing but new comments: past what was read before
+    s.dry = added || s.redo ? 0 : s.dry + 1;
+    if (next && (s.tokens.has(next) || s.dry >= 20)) { s.err = 'YouTube keeps sending the same page of comments.'; restart(s); break; }
+    s.next = next; s.tokens.add(next); s.done = !next;
+    if (s.done || (order !== 'oldest' && cmView().total >= CM.show)) break;
+    if (performance.now() - CM.drawn >= 1000) renderComments();
+  }
+  CM.ctl = null; renderComments();
+}
+// Try again starts from the first page; comments already read are skipped by id
+function restart(s) { s.next = ''; s.tokens.clear(); s.redo = true; }
+function stopReading() {
+  if (!CM.ctl) return;
+  CM.ctl.abort(); CM.ctl = null; stream().stopped.add(CM.order); renderComments();
+}
+// ---- one comment or reply ----
+function commentRow(c, reply) {
+  const link = ytUrl(CM.id) + '&lc=' + encodeURIComponent(c.id), day = dayOf(c), valid = c.ts !== NO_DATE;
+  const av = c.pic ? `<img src="${esc(c.pic)}" alt="" loading="lazy" referrerpolicy="no-referrer">` : initials(c.who);
+  const who = c.url ? `<a href="${esc(c.url)}" target="_blank" rel="noopener">${esc(c.who)}</a>` : esc(c.who);
+  const when = !valid ? '' : classic() ? `<span title="${esc(fmtDate(day))}">${esc(relDay(day))}</span>` : `<span>${fmtDate(day)}</span>`;
+  let lk, more = '';
+  if (classic()) {
+    lk = `<a class="cmre" href="${esc(link)}" target="_blank" rel="noopener" aria-label="Reply to ${esc(c.who)} on YouTube (opens in a new tab)">Reply</a> <span class="cmdot">·</span> ${c.likes ? `<span class="cmlikes" aria-label="${plural(c.likes, 'like')}">${fmtN(c.likes)}</span>` : ''}<span class="cmup" aria-hidden="true"></span><span class="cmdn" aria-hidden="true"></span>`;
+    if (!reply && c.n) more = '<button type="button" class="cmrb" data-act="cmreplies" aria-expanded="false">View replies</button><div class="cmreps" hidden></div>';
+  } else lk = `${fmtN(c.likes)} like${c.likes === 1 ? '' : 's'}${c.n ? ` · <a href="${esc(link)}" target="_blank" rel="noopener"><u>${fmtN(c.n)} repl${c.n === 1 ? 'y' : 'ies'} on YouTube</u></a>` : ''}`;
+  return `<div class="ct${reply ? ' cmr' : ''}" data-cid="${esc(c.id)}">${av}<div><div class="who">${who} ${when}${c.edited ? ' <span>(edited)</span>' : ''}</div><p>${esc(c.text)}</p><div class="lk">${lk}</div>${more}</div></div>`;
+}
+// 2015: text longer than four lines is clipped and gets a Read more button. All are measured before any is changed.
+function fitText(roots) {
+  if (!classic() || !CM.v) return;
+  const L = roots.flatMap(el => [...el.querySelectorAll('p')].filter(p => p.parentElement.parentElement.matches('.ct'))).map(p => {
+    const cs = getComputedStyle(p);
+    return [p, p.offsetParent ? p.scrollHeight > (parseFloat(cs.lineHeight) || parseFloat(cs.fontSize) * 1.4) * 4 + 2 : null];
+  });
+  for (const [p, long] of L) {
+    if (long === null) continue;   // not on screen (a closed thread): nothing to measure
+    let b = p.nextElementSibling; if (!b?.matches('.cmmoreb')) b = null;
+    p.classList.toggle('cmclip', long);
+    if (!long) { b?.remove(); continue; }
+    if (b) continue;
+    const open = CM.v.exp.has(p.closest('.ct').dataset.cid);
+    p.insertAdjacentHTML('afterend', `<button type="button" class="cmmoreb" data-act="cmread" aria-expanded="${open}">${open ? 'Show less' : 'Read more'}</button>`);
+  }
+}
+function toggleText(b) {
+  const id = b.closest('.ct').dataset.cid, open = !CM.v.exp.has(id);
+  if (open) CM.v.exp.add(id); else CM.v.exp.delete(id);
+  b.setAttribute('aria-expanded', open); b.textContent = open ? 'Show less' : 'Read more';
+}
+// ---- replies (2015), read only when asked for, all pages so they can be shown oldest first ----
+// Draws the thread under one comment row from what has been read.
+function renderReplies(row) {
+  const btn = row.querySelector('.cmrb'); if (!btn) return;
+  const box = btn.nextElementSibling, c = row.dtC, r = CM.v.rep.get(c.id), open = !!r?.open;
+  const label = open ? 'Hide replies' : CM.old ? 'View replies' : c.n === 1 ? 'View reply' : `View all ${fmtN(c.n)} replies`;
+  if (btn.textContent !== label) btn.textContent = label;
+  btn.setAttribute('aria-expanded', open); box.hidden = !open;
+  if (!open) return;
+  if (!r.done && !r.err && !r.ctl && ytKey) loadReplies(c.id, r);
+  const max = cut(), m = r.ctl ? [] : r.items.filter(x => x.ts < max);
+  let h = m.slice(0, r.show).map(x => commentRow(x, true)).join('');
+  if (m.length > r.show) h += '<button type="button" class="pill" data-act="cmrepmore">Show more replies</button>';
+  if (r.ctl) h += '<div class="cmrepn">Loading replies…</div>';
+  else if (r.err) h += `<div class="cmrepn">${esc(r.err)}${r.items.length ? ' The replies are incomplete.' : ''} <button type="button" class="pill" data-act="cmreptry">Try again</button></div>`;
+  else if (!m.length) h += `<div class="cmrepn">${r.items.length ? `None of these replies were posted up to ${fmtDate(addDays(HI, -1))}.` : 'No replies to show.'}</div>`;
+  if (box.dtH === h) return;
+  const a = box.contains(document.activeElement) ? document.activeElement : null, act = a?.dataset.act;
+  setHTML(box, h); fitText([box]);
+  if (a) ((act === 'cmrepmore' && box.querySelector('[data-act=cmrepmore]')) || btn).focus({preventScroll: true});
+}
+// the row of a comment in the list on the page, if it is there
+const cmRow = id => document.querySelector(`#cm .cmlist > .ct[data-cid="${CSS.escape(id)}"]`);
+async function loadReplies(id, r) {
+  const ctl = r.ctl = new AbortController(), v = CM.v;
+  r.err = '';
+  while (!r.done) {
+    const x = await cmFetch('comments', {parentId: id}, r.next, ctl.signal);
+    if (r.ctl !== ctl) return;
+    if (x.err) { r.err = x.err; if (x.why === 'invalidPageToken') { r.next = ''; r.tokens.clear(); } break; }
+    for (const t of x.j.items || []) if (t.snippet && !r.seen.has(t.id)) { r.seen.add(t.id); r.items.push(slim(t.id, t.snippet)); }
+    const next = x.j.nextPageToken || '';
+    if (next && r.tokens.has(next)) { r.err = 'YouTube keeps sending the same page of replies.'; r.next = ''; r.tokens.clear(); break; }
+    r.next = next; r.tokens.add(next); r.done = !next;
+  }
+  r.ctl = null; r.items.sort((a, b) => a.ts - b.ts);
+  const row = CM.v === v && view === 'watch' && cmRow(id);
+  if (row) renderReplies(row);
+}
+function toggleReplies(b) {
+  const row = b.closest('.ct'), id = row.dataset.cid;
+  let r = CM.v.rep.get(id);
+  if (!r) CM.v.rep.set(id, r = {open: false, show: CM_REPS, items: [], seen: new Set(), next: '', tokens: new Set(), done: false, err: '', ctl: null});
+  r.open = !r.open;
+  if (r.open) r.err = ''; else { r.ctl?.abort(); r.ctl = null; }
+  renderReplies(row);
+}
+function moreReplies(b, again) {
+  const row = b.closest('.cmlist > .ct'), r = CM.v.rep.get(row.dataset.cid); if (!r) return;
+  if (again) r.err = ''; else r.show += CM_REPS;
+  renderReplies(row);
+}
+// only touches the DOM when the markup changed, so focus and loaded pictures stay put
+const setHTML = (el, h) => { if (el.dtH !== h) { el.innerHTML = h; el.dtH = h; } };
+// Rows already on the page are kept (with their focus and open thread); only new or changed ones are built.
+// The focused control of a row, as something to find again if the row is rebuilt.
+function rowFocus(a) {
+  const own = a?.closest('.ct[data-cid]'); if (!own) return null;
+  const sel = a.dataset.act ? `[data-act="${a.dataset.act}"]` : a.className ? '.' + CSS.escape(a.classList[0]) : a.closest('.who') ? '.who a' : '.lk a';
+  return {top: a.closest('.cmlist > .ct').dataset.cid, own: own.dataset.cid, sel};
+}
+// that control in the rebuilt row, or the nearest thing there is to it
+function refocus(list, f) {
+  const row = f && [...list.children].find(el => el.dataset.cid === f.top); if (!row) return null;
+  const own = row.dataset.cid === f.own ? row : row.querySelector(`.ct[data-cid="${CSS.escape(f.own)}"]`) || row;
+  return [...own.querySelectorAll(f.sel)].find(el => el.closest('.ct') === own) || own.querySelector('button, a[href]');
+}
+function drawList(list, note, rows, tail, status) {
+  const had = list.contains(document.activeElement) ? document.activeElement : null, spot = had && rowFocus(had);
+  const old = new Map(), keep = [], fresh = [];
+  for (const el of [...list.children]) if (el.dataset.cid) old.set(el.dataset.cid, el); else old.set(el.className + el.innerHTML, el);
+  const make = h => { const t = document.createElement('template'); t.innerHTML = h; return t.content.firstElementChild; };
+  const noteEl = h => { if (!h) return; const el = make(h); keep.push(old.get(el.className + el.innerHTML) || el); };
+  noteEl(note);
+  for (const c of rows) {
+    const h = commentRow(c);
+    let el = old.get(c.id);
+    if (!el || el.dtH !== h) { el = make(h); el.dtH = h; fresh.push(el); }
+    el.dtC = c; keep.push(el);
+  }
+  noteEl(tail);
+  const wanted = new Set(keep);
+  for (const el of [...list.children]) if (!wanted.has(el)) el.remove();
+  keep.forEach((el, i) => { if (list.children[i] !== el) list.insertBefore(el, list.children[i] || null); });
+  fitText(fresh);
+  for (const el of keep) if (el.dtC) renderReplies(el);
+  if (had && document.activeElement !== had) (had.isConnected ? had : refocus(list, spot) || status).focus({preventScroll: true});
+}
+const CM_ORDERS = [['relevance', 'Most relevant', 'Top comments'], ['newest', 'Newest', 'Newest first'], ['oldest', 'Oldest', 'Oldest first']];
+function buildComments(box) {
+  const end = '<p class="cmst" role="status" tabindex="-1"></p><div class="cmlist" aria-live="off"></div><div class="cmfoot"></div>';
+  const rest = '<button type="button" class="cmsw" data-act="cmold" role="switch">Show later comments too</button><button type="button" class="pill" data-act="cmkey">Remove API key</button></div>';
+  box.innerHTML = classic()
+    ? `<h2>All comments <span class="cmn"></span></h2><a class="cmbox" href="${esc(ytUrl(CM.id))}" target="_blank" rel="noopener" aria-label="Share your thoughts on YouTube (opens in a new tab)"><span class="cmme" aria-hidden="true"></span><span class="cmin">Share your thoughts</span></a><div class="cmbar"><div class="cmdd"><button type="button" class="cmddb" data-act="cmdd" aria-haspopup="menu" aria-expanded="false" aria-controls="cmddm">Top comments</button><div class="cmddm" id="cmddm" role="menu" hidden>${CM_ORDERS.map(o => `<button type="button" role="menuitemradio" aria-checked="false" data-cmorder="${o[0]}">${o[2]}</button>`).join('')}</div></div>${rest}${end}`
+    : `<h2>Comments</h2><div class="cmbar">${CM_ORDERS.map(o => `<button type="button" class="chip" data-cmorder="${o[0]}">${o[1]}</button>`).join('')}${rest}${end}`;
+}
+// The controls are built once and updated in place; the list and the buttons under it are redrawn.
 function renderComments() {
-  const box = document.getElementById('cm'); if (!box) return;
+  const box = document.getElementById('cm'); if (!box || view !== 'watch' || !CM.v) return;
   if (!ytKey) {
-    box.innerHTML = `<h2>Comments</h2><div class="note"><b>Show YouTube comments here</b><p>YouTube only shares comments through its Data API, which needs a free API key from Google Cloud. Paste one below. It is saved in this browser only and is sent only to Google.</p><p><a href="https://developers.google.com/youtube/v3/getting-started" target="_blank" rel="noopener"><u>How to get a YouTube API key</u></a></p><form id="kf"><label class="sr" for="ki">YouTube API key</label><input id="ki" autocomplete="off" spellcheck="false" placeholder="Paste your API key"><button class="pill dark">Save key</button></form></div>`;
+    if (box.querySelector('#kf')) return;
+    box.innerHTML = `<h2>${classic() ? 'All comments' : 'Comments'}</h2><div class="note"><b>Show YouTube comments here</b><p>YouTube only shares comments through its Data API, which needs a free API key from Google Cloud. Paste one below. It is saved in this browser only and is sent only to Google.</p><p><a href="https://developers.google.com/youtube/v3/getting-started" target="_blank" rel="noopener"><u>How to get a YouTube API key</u></a></p><form id="kf"><label class="sr" for="ki">YouTube API key</label><input id="ki" autocomplete="off" spellcheck="false" placeholder="Paste your API key"><button class="pill dark">Save key</button></form></div>`;
     return;
   }
-  const before = fmtDate(HI);
-  const shown = CM.old ? CM.items.filter(t => ptDay(t.snippet.topLevelComment.snippet.publishedAt) < HI) : CM.items;
-  const one = t => {
-    const c = t.snippet.topLevelComment.snippet, pic = /^https:\/\//.test(c.authorProfileImageUrl || '') ? c.authorProfileImageUrl : '';
-    const who = c.authorDisplayName || 'YouTube user', chan = /^https?:\/\//.test(c.authorChannelUrl || '') ? c.authorChannelUrl : '';
-    const n = t.snippet.totalReplyCount || 0, link = ytUrl(CM.id) + '&lc=' + encodeURIComponent(t.id);
-    return `<div class="ct">${pic ? `<img src="${esc(pic)}" alt="" loading="lazy" referrerpolicy="no-referrer">` : initials(who)}<div><div class="who">${chan ? `<a href="${esc(chan)}" target="_blank" rel="noopener">${esc(who)}</a>` : esc(who)} <span>${fmtDate(c.publishedAt)}${c.updatedAt && c.updatedAt !== c.publishedAt ? ' (edited)' : ''}</span></div><p>${esc(c.textOriginal ?? c.textDisplay ?? '')}</p><div class="lk">${fmtN(c.likeCount || 0)} like${c.likeCount === 1 ? '' : 's'}${n ? ` · <a href="${esc(link)}" target="_blank" rel="noopener"><u>${fmtN(n)} repl${n === 1 ? 'y' : 'ies'} on YouTube</u></a>` : ''}</div></div></div>`;
-  };
-  let body = '';
-  if (CM.err) body += `<div class="note">${esc(CM.err)}</div>`;
-  if (shown.length) body += shown.map(one).join('');
-  else if (!CM.busy && !CM.err) body += `<div class="note">${CM.old && CM.items.length ? `None of the ${CM.items.length} comments loaded so far were posted before ${before}.${CM.next ? ' Load more to keep looking.' : ''}` : 'No comments yet.'}</div>`;
-  if (CM.busy) body += '<p class="cs">Loading comments…</p>';
-  else if (CM.next) body += '<button class="pill" data-act="cmmore">Load more comments</button>';
-  box.innerHTML = `<h2>Comments</h2><div class="cmbar"><button class="chip${CM.order === 'relevance' ? ' on' : ''}" data-cmorder="relevance">Top</button><button class="chip${CM.order === 'time' ? ' on' : ''}" data-cmorder="time">Newest</button><button class="chip${CM.old ? ' on' : ''}" data-act="cmold" aria-pressed="${CM.old}">Only from before ${before}</button><button class="pill" data-act="cmkey">Remove API key</button></div>${body}`;
+  if (!box.querySelector('.cmbar')) buildComments(box);
+  CM.drawn = performance.now();
+  box.querySelectorAll('.chip[data-cmorder]').forEach(b => { const on = b.dataset.cmorder === CM.order; b.classList.toggle('on', on); b.setAttribute('aria-pressed', on); });
+  box.querySelectorAll('.cmddm [data-cmorder]').forEach(b => { const on = b.dataset.cmorder === CM.order; b.setAttribute('aria-checked', on); if (on) box.querySelector('.cmddb').textContent = b.textContent; });
+  box.querySelector('.cmsw').setAttribute('aria-checked', !CM.old);
+  const v = CM.v, s = stream(), off = v.off, busy = !!CM.ctl, n = s.items.length, {vis, total} = cmView(), max = cut();
+  const by = fmtDate(addDays(HI, -1)), partial = CM.order === 'oldest' && !s.done;
+  const inP = CM.order === 'relevance' ? total : n - firstBefore(s.items, max);
+  const cmn = box.querySelector('.cmn');
+  if (cmn) { const all = v.time; const t = !off && all.done ? `(${fmtN(all.items.length - firstBefore(all.items, max))})` : ''; if (cmn.textContent !== t) cmn.textContent = t; }
+  let st = '';
+  if (off) st = '';
+  else if (busy) st = `Reading comments… ${fmtN(n)} so far${partial ? '. Oldest found so far.' : ''}`;
+  else if (n || (partial && total)) {
+    st = partial ? `Oldest found so far; ${plural(n, 'comment')} read.` : `${plural(n, 'comment')} read.`;
+    if (CM.old) st += ` Showing those posted up to ${by}; ${n - inP ? `${plural(n - inP, 'later comment')} ${n - inP === 1 ? 'is' : 'are'} hidden` : 'none are later'}.`;
+  }
+  const stEl = box.querySelector('.cmst'); if (stEl.textContent !== st) stEl.textContent = st;
+
+  const foot_ = box.querySelector('.cmfoot'), a = document.activeElement;
+  const had = foot_.contains(a) ? a.dataset.more : box.contains(a) && a.dataset.act === 'cmstop' ? 'read' : null;
+  let prog = box.querySelector('.cmprog');
+  if (busy && !prog) stEl.insertAdjacentHTML('afterend', '<div class="cmprog"><button type="button" class="pill" data-act="cmstop">Stop</button></div>');
+  else if (!busy) prog?.remove();
+
+  // rows with focus or an open thread stay, even once earlier finds have pushed them past the end of the list
+  const list = box.querySelector('.cmlist'), viewKey = CM.order + CM.old + HI;
+  let rows = off ? [] : vis;
+  if (list.dtKey === viewKey && !off) {
+    const got = new Set(vis.map(c => c.id));
+    const pinned = [...list.children].filter(el => el.dtC && !got.has(el.dtC.id) && el.dtC.ts < max && (el.contains(document.activeElement) || v.rep.get(el.dtC.id)?.open)).map(el => el.dtC);
+    if (pinned.length) rows = [...vis, ...(CM.order === 'relevance' ? pinned : pinned.sort(CM.order === 'newest' ? (x, y) => y.ts - x.ts : (x, y) => x.ts - y.ts))];
+  }
+  list.dtKey = viewKey;
+  const note = off ? '<div class="note">Comments are turned off for this video.</div>' : s.err ? `<div class="note">${esc(s.err)}${n || rows.length ? ' The list is incomplete.' : ''}</div>` : '';
+  let tail = '';
+  if (!rows.length && !off && !busy && !(s.err && !n)) tail = `<div class="note">${!n ? (s.done ? 'No comments yet.' : 'No comments read yet.') : s.done ? (CM.order === 'relevance' ? `None of the ${plural(n, 'comment')} YouTube lists under Most relevant were posted up to ${by}. Newest and Oldest go through all of them.` : `None of this video’s ${plural(n, 'comment')} were posted up to ${by}.`) : `None of the ${plural(n, 'comment')} read so far were posted up to ${by}.`}</div>`;
+  drawList(list, note, rows, tail, stEl);
+
+  const btn = (how, text) => `<button type="button" class="pill" data-act="cmmore" data-more="${how}">${text}</button>`;
+  const more = total > CM.show;
+  let f = !off && more ? btn('show', 'Load more comments') : '';
+  if (!off && !busy && !s.done) {
+    if (s.err) f += btn('read', 'Try again');
+    else if (s.stopped.has(CM.order)) f += btn('read', 'Keep looking');
+    else if (!more || CM.order === 'oldest') f += btn('read', 'Load more comments');
+  }
+  setHTML(foot_, f);
+  if (had !== null && (!document.activeElement || document.activeElement === document.body || !document.activeElement.isConnected))
+    (foot_.querySelector(`[data-more="${had}"]`) || box.querySelector('[data-act=cmstop]') || foot_.querySelector('button') || stEl).focus({preventScroll: true});
+}
+function setOrder(o) {
+  if (!VALID.cmOrder(o) || !CM.v) return;
+  const s = CM.v[o === 'relevance' ? 'relevance' : 'time'];
+  if (o === CM.order && !s.err) return;
+  stopComments(); s.err = ''; Object.assign(CM, {order: o, show: CM_PAGE}); ensureComments();
+}
+function moreComments(how) {
+  if (how === 'show') { CM.show += CM_PAGE; return renderComments(); }
+  if (CM.ctl) return;
+  // Oldest keeps its place in the list and reads on; the others look for 20 more than are showing
+  if (CM.order !== 'oldest') CM.show = Math.min(cmView().total, CM.show) + CM_PAGE;
+  readComments();
+}
+// the 2015 sort menu
+function cmMenu(open, refocus) {
+  const b = document.querySelector('#cm .cmddb'), m = b?.nextElementSibling; if (!m) return;
+  const was = !m.hidden;
+  m.hidden = !open; b.setAttribute('aria-expanded', open);
+  if (open) m.querySelector('[aria-checked=true]')?.focus();
+  else if (refocus && was) b.focus({preventScroll: true});
+}
+function cmMenuKey(e) {
+  const dd = e.target.closest?.('.cmdd'); if (!dd) return;
+  const m = dd.querySelector('.cmddm');
+  if (m.hidden) { if (e.key === 'ArrowDown' || e.key === 'ArrowUp') { e.preventDefault(); cmMenu(true); } return; }
+  const L = [...m.children], i = L.indexOf(document.activeElement);
+  const to = {ArrowDown: (i + 1) % L.length, ArrowUp: (i + L.length - 1) % L.length, Home: 0, End: L.length - 1}[e.key];
+  if (to !== undefined) { e.preventDefault(); L[to].focus(); }
+  else if (e.key === 'Escape') { e.preventDefault(); cmMenu(false, true); }
+  else if (e.key === 'Tab') cmMenu(false, true);   // then Tab moves on from the menu button
+}
+let fitTimer = 0;
+addEventListener('resize', () => { clearTimeout(fitTimer); fitTimer = setTimeout(() => { const box = document.querySelector('#cm .cmlist'); if (box) fitText([box]); }, 200); });
+function setKey(k) {
+  k = String(k || '').trim();
+  stopComments(); cmCache.clear();   // what one key read is not kept for another
+  ytKey = k; ls.set('dt_ytkey', k);
+  if (CM.id) { const {order, old} = CM; newComments(CM.id); CM.order = order; CM.old = old; }
+  if (view === 'watch' && CM.id) { if (k) ensureComments(); else renderComments(); }
 }
 function showChannel(cid) {
   view = 'channel';
   const all = V.filter(v => v.cid === cid), ch = all[0].ch, L = sortL(all.filter(inWin)), tv = L.reduce((s, v) => s + v.views, 0);
+  if (classic()) return page(window.DT.classic.channel({cid, ch, all, L}), 'c-' + enc(cid));
   const sub = win.kind === 'all' ? `${plural(L.length, 'video')} in this archive` : `${fmtN(L.length)} of its ${plural(all.length, 'video')} here are in the frozen range`;
-  app.innerHTML = `<div class="chhead">${avHTML(cid, ch, 80)}<div><h1>${esc(ch)}</h1><p>${sub} · ${fmtV(tv)} views between them · <a href="${chUrl(cid)}" target="_blank" rel="noopener"><u>Channel on YouTube</u></a></p></div></div>${L.length ? gridHTML(L) : `<div class="empty"><p class="big">None of this channel’s videos are in the range you froze on.</p>${unfreeze()}</div>`}${foot()}`; observe();
-  setNav('c-' + enc(cid));
+  page(`<div class="chhead">${avHTML(cid, ch, 80)}<div><h1>${esc(ch)}</h1><p>${sub} · ${fmtV(tv)} views between them · <a href="${chUrl(cid)}" target="_blank" rel="noopener"><u>Channel on YouTube</u></a></p></div></div>${L.length ? gridHTML(L) : `<div class="empty"><p class="big">None of this channel’s videos are in the range you froze on.</p>${unfreeze()}</div>`}`, 'c-' + enc(cid));
 }
 function showList(kind) {
   view = kind;
-  const all = (kind === 'later' ? later : hist).map(id => BY[id]).filter(Boolean), L = all.filter(inWin), hidden = all.length - L.length;
-  const sub = kind === 'later' ? 'Videos you saved, kept in this browser only.' : 'Videos you opened here, newest first, kept in this browser only.';
-  const none = all.length ? ['Nothing here is in the range you froze on.', `${plural(hidden, 'video')} ${hidden === 1 ? 'is' : 'are'} outside it.`] : kind === 'later' ? ['Nothing saved yet.', 'Open any video and press Watch later.'] : ['No history yet.', 'Videos you open will show up here.'];
+  const mine = kind === 'subs' ? new Set(subs) : null;
+  const all = mine ? V.filter(v => mine.has(v.cid)).sort((a, b) => b.ts - a.ts) : (kind === 'later' ? later : hist).map(id => BY[id]).filter(Boolean);
+  const L = all.filter(inWin), hidden = all.length - L.length;
+  const title = {later: 'Watch later', history: 'History', subs: 'Subscriptions'}[kind];
+  const sub = {later: 'Videos you saved, kept in this browser only.', history: 'Videos you opened here, newest first, kept in this browser only.', subs: 'Videos from the channels you subscribed to, newest first, kept in this browser only.'}[kind];
+  const none = all.length ? ['Nothing here is in the range you froze on.', `${plural(hidden, 'video')} ${hidden === 1 ? 'is' : 'are'} outside it.`]
+    : kind === 'later' ? ['Nothing saved yet.', 'Open any video and press Watch later.']
+    : kind === 'history' ? ['No history yet.', 'Videos you open will show up here.']
+    : ['No subscriptions yet.', classic() ? 'Press Subscribe on any channel and its videos show up here.' : 'Subscribe buttons are part of the 2015 look, which you can turn on in Settings.'];
+  if (classic()) return page(window.DT.classic.list({kind, title, sub, all, L, hidden, none}), kind);
   const note = hidden && L.length ? `<p class="cs">${plural(hidden, 'more video')} ${hidden === 1 ? 'is' : 'are'} outside the range you froze on.${unfreeze()}</p>` : '';
-  app.innerHTML = `<div class="ph"><h1>${kind === 'later' ? 'Watch later' : 'History'}</h1><p>${sub}</p>${kind === 'history' && all.length ? '<button class="pill" data-act="clearhist">Clear history</button>' : ''}${note}</div>${L.length ? `<div class="list">${L.map(mini).join('')}</div>` : `<div class="empty"><p class="big">${none[0]}</p><p>${none[1]}</p>${all.length ? unfreeze() : ''}</div>`}${foot()}`;
-  setNav(kind);
+  page(`<div class="ph"><h1>${title}</h1><p>${sub}</p>${kind === 'history' && all.length ? '<button class="pill" data-act="clearhist">Clear history</button>' : ''}${note}</div>${L.length ? (mine ? gridHTML(L) : `<div class="list">${L.map(mini).join('')}</div>`) : `<div class="empty"><p class="big">${none[0]}</p><p>${none[1]}</p>${all.length ? unfreeze() : ''}</div>`}`, kind);
+}
+// a selector for the focused control inside el, to give it focus again after a redraw
+function focusKey(el) {
+  const a = document.activeElement; if (!a || !el.contains(a)) return '';
+  if (a.id) return '#' + CSS.escape(a.id);
+  const d = [...a.attributes].filter(x => x.name.startsWith('data-') || x.name === 'value').map(x => `[${x.name}="${CSS.escape(x.value)}"]`).join('');
+  return d && a.tagName + d;
+}
+function showSettings() {
+  const f = view === 'settings' ? focusKey(app) : '';
+  view = 'settings';
+  page(window.DT.settingsPage ? window.DT.settingsPage() : '<div class="empty"><p class="big">Settings didn’t load.</p><p>Reload the page to try again.</p></div>', 'settings');
+  if (f) app.querySelector(f)?.focus();
 }
 function route() {
   document.body.classList.remove('dr');
-  const h = location.hash.slice(1);
-  if (h.startsWith('w-') && BY[dec(h.slice(2))]) return showWatch(dec(h.slice(2)));
+  dropPlayer();
+  const h = location.hash.slice(1), w = h.startsWith('w-') && BY[dec(h.slice(2))] ? dec(h.slice(2)) : '';
+  if (w) return showWatch(w);
+  // leaving the watch page: stop reading comments, and the next video opened starts from the settings again
+  stopComments(); CM.id = ''; autoFor = ''; ran.clear();
   if (h.startsWith('c-')) { const cid = dec(h.slice(2)); if (V.some(v => v.cid === cid)) return showChannel(cid); }
-  if (h === 'later' || h === 'history') return showList(h);
-  showHome(CAT[h] ? h : null);
+  if (h === 'later' || h === 'history' || h === 'subs') return showList(h);
+  if (h === 'settings') return showSettings();
+  if (h === 'all') return showHome(null, true);
+  showHome(Object.hasOwn(CAT, h) ? h : null);
+}
+
+// ---- subscriptions and lists ----
+function refreshSubs(cid) {
+  if (!window.DT.classic?.subBtn) return;
+  document.querySelectorAll('[data-act=sub][data-cid]').forEach(b => {
+    if (!b.isConnected || (cid && b.dataset.cid !== cid)) return;
+    const t = document.createElement('template'); t.innerHTML = window.DT.classic.subBtn(b.dataset.cid, b.dataset.v).trim();
+    const els = [...t.content.children]; if (!els.length) return;
+    const focused = document.activeElement === b, like = (el, x) => el.tagName === x.tagName && x.classList.length && el.classList.contains(x.classList[0]);
+    let old = b;
+    // subBtn may wrap the button, or follow it with a count box: swap the whole of what it made before
+    if (els.length === 1 && !els[0].matches('[data-act=sub]')) for (let p = b.parentElement; p; p = p.parentElement) if (like(p, els[0])) { old = p; break; }
+    for (const x of els.slice(1)) if (old.nextElementSibling && like(old.nextElementSibling, x)) old.nextElementSibling.remove();
+    old.replaceWith(...els);
+    if (focused) (els[0].matches('button') ? els[0] : els[0].querySelector('[data-act=sub]'))?.focus();
+  });
+}
+function toggleSub(cid) {
+  subs = subs.includes(cid) ? subs.filter(x => x !== cid) : [cid, ...subs]; store.set('dt_subs', subs);
+  refreshSubs(cid);
+  redrawGuide();
+  if (view === 'subs') route();
+}
+function clearList(which) {
+  if (which === 'hist') { hist = []; store.set('dt_hist', hist); }
+  else if (which === 'later') { later = []; store.set('dt_later', later); }
+  else if (which === 'subs') { subs = []; store.set('dt_subs', subs); refreshSubs(); }
+  else return;
+  redrawGuide();
+  if (view === (which === 'hist' ? 'history' : which)) route();
 }
 function toast(t) { toastEl.textContent = t; toastEl.classList.add('show'); clearTimeout(toast.t); toast.t = setTimeout(() => toastEl.classList.remove('show'), 2600); }
 
@@ -610,14 +1090,17 @@ function init(d) {
   FIRST = V.reduce((a, v) => v.day < a ? v.day : a, LAST_DAY);
   later = store.get('dt_later', []).filter(id => BY[id]);
   hist = store.get('dt_hist', []).filter(id => BY[id]);
+  const known = new Set(V.map(v => v.cid));
+  subs = store.get('dt_subs', []).filter(id => known.has(id));
   win = readWin(); applyWin(); writeWin();
   route();
 }
 
 document.addEventListener('click', e => {
   if (!tmEl.hidden && !e.target.closest('#tm') && !e.target.closest('[data-act="tm"]')) closeTM(false);
+  if (!e.target.closest('.cmdd')) cmMenu(false);
   const co = e.target.closest('[data-cmorder]');
-  if (co) { CM.order = co.dataset.cmorder; loadComments(CM.id, true); return; }
+  if (co) { setOrder(co.dataset.cmorder); if (co.closest('.cmddm')) cmMenu(false, true); return; }
   const y = e.target.closest('[data-year]');
   if (y) { year = y.dataset.year; route(); return; }
   const u = e.target.closest('[data-upd]');
@@ -625,13 +1108,13 @@ document.addEventListener('click', e => {
     const k = UI[u.dataset.upd], ck = document.getElementById('tmearlier');
     const w = {kind: 'upd', a: k, b: k, earlier: !!(u.dataset.tm && ck && ck.checked && k > 0)};
     closeTM(false);
-    if (u.classList.contains('lnk') && view === 'watch') { win = w; applyWin(); writeWin(); location.hash = ''; }   // watch page "Game version then": go to that update's videos
+    if (view === 'watch' && !u.closest('#tm')) { win = w; applyWin(); writeWin(); location.hash = ''; }   // watch page "Game version then": go to that update's videos
     else setWin(w);
     return;
   }
   const b = e.target.closest('[data-act]'); if (!b) return;
   const a = b.dataset.act;
-  if (a === 'menu') { if (innerWidth <= 1000) document.body.classList.toggle('dr'); else document.body.classList.toggle('mini'); }
+  if (a === 'menu') { if (classic() && window.DT.classic.menu) window.DT.classic.menu(); else if (innerWidth <= 1000) document.body.classList.toggle('dr'); else document.body.classList.toggle('nonav'); }
   else if (a === 'close') document.body.classList.remove('dr');
   else if (a === 'tm') { if (tmEl.hidden) openTM(); else closeTM(true); }
   else if (a === 'tmclose') closeTM(true);
@@ -647,15 +1130,26 @@ document.addEventListener('click', e => {
     closeTM(false); setWin({kind: 'date', d});
   }
   else if (a === 'more') showMore();
-  else if (a === 'cmmore') loadComments(CM.id, false);
-  else if (a === 'cmold') { CM.old = !CM.old; renderComments(); }
-  else if (a === 'cmkey') { ytKey = ''; ls.set('dt_ytkey', ''); loadComments(CM.id, true); }
+  else if (a === 'cmmore') moreComments(b.dataset.more);
+  else if (a === 'cmstop') stopReading();
+  else if (a === 'cmdd') cmMenu(b.nextElementSibling.hidden, true);
+  else if (a === 'cmread') toggleText(b);
+  else if (a === 'cmreplies') toggleReplies(b);
+  else if (a === 'cmrepmore') moreReplies(b);
+  else if (a === 'cmreptry') moreReplies(b, true);
+  else if (a === 'cmold') { CM.old = !CM.old; CM.show = CM_PAGE; ensureComments(); }
+  else if (a === 'cmkey') { setKey(''); document.getElementById('ki')?.focus(); }
+  else if (a === 'autoplay') setSetting('autoplay', !S.autoplay);
+  else if (a === 'sub') toggleSub(b.dataset.cid);
   else if (a === 'lucky') { if (W.length) location.hash = 'w-' + enc(W[Math.floor(Math.random() * W.length)].id); else toast('No videos in the range you froze on.'); }
   else if (a === 'clear') { q = ''; qi.value = ''; route(); }
-  else if (a === 'clearhist') { hist = []; store.set('dt_hist', hist); route(); }
+  else if (a === 'clearhist') clearList('hist');
   else if (a === 'later') {
-    const id = b.dataset.id; later = later.includes(id) ? later.filter(x => x !== id) : [id, ...later]; store.set('dt_later', later);
-    b.outerHTML = laterBtn(id); setNav(null); toast(later.includes(id) ? 'Saved to Watch later' : 'Removed from Watch later');
+    const id = b.dataset.id, focused = document.activeElement === b; later = later.includes(id) ? later.filter(x => x !== id) : [id, ...later]; store.set('dt_later', later);
+    const t = document.createElement('template'); t.innerHTML = laterBtn(id).trim();
+    const nb = t.content.firstElementChild; b.replaceWith(t.content); if (focused) nb?.focus();
+    redrawGuide(); toast(later.includes(id) ? 'Saved to Watch later' : 'Removed from Watch later');
+    if (view === 'later' && classic()) route();
   }
   else if (a === 'copy') {
     const u = b.dataset.url;
@@ -677,22 +1171,38 @@ document.addEventListener('change', e => {
 document.addEventListener('submit', e => {
   if (e.target.id !== 'kf') return;
   e.preventDefault(); const k = document.getElementById('ki').value.trim();
-  if (k) { ytKey = k; ls.set('dt_ytkey', k); loadComments(CM.id, true); }
+  if (k) { setKey(k); document.querySelector('#cm .chip.on, #cm .cmddb')?.focus(); }
 });
 document.getElementById('sf').addEventListener('submit', e => {
   e.preventDefault(); q = qi.value.trim(); qi.blur();
   if (view === 'home') route(); else if (location.hash && location.hash !== '#') location.hash = ''; else route();
 });
-qi.addEventListener('input', () => { if (view === 'home') { q = qi.value.trim(); route(); } });
+qi.addEventListener('input', () => { if (view === 'home' && !classic()) { q = qi.value.trim(); route(); } });
 document.addEventListener('keydown', e => {
+  cmMenuKey(e);
   if (e.key === '/' && !/^(INPUT|SELECT|TEXTAREA)$/.test(document.activeElement.tagName)) { e.preventDefault(); qi.focus(); }
   if (e.key === 'Escape') { document.body.classList.remove('dr'); closeTM(!tmEl.hidden); }
 });
 addEventListener('hashchange', () => { if (V.length) { route(); scrollTo(0, 0); } });
+// ---- bridge for ui/*.js ----
+const DT = window.DT = {
+  esc, enc, fmtV, fmtN, fmtDur, fmtDate, fmtTime, plural, avHTML, thumbHTML, sortL, inWin, winInfo, upNext, updSel, sortSel, chips, ytUrl, chUrl, toast, route, foot, observe, laterBtn, gridHTML, playerHTML,
+  set: setSetting, resetSettings, clear: clearList, clearSearch: () => { q = ''; qi.value = ''; }, setKey, removeKey: () => setKey(''), toggleSub,
+  relDay, relAge: v => relDay(v.day), subsOf, extra
+};
+Object.entries({V: () => V, W: () => W, BY: () => BY, CATS: () => CATS, CAT: () => CAT, UPD: () => UPD, win: () => win, LO: () => LO, HI: () => HI, later: () => later, hist: () => hist, subs: () => subs, q: () => q, year: () => year, sort: () => sort, settings: () => ({...S}), view: () => view, hasKey: () => !!ytKey})
+  .forEach(([k, get]) => Object.defineProperty(DT, k, {get, enumerable: true}));
+
 app.innerHTML = '<div class="empty"><p class="big">Loading the archive…</p></div>';
-fetch('data.json').then(r => { if (!r.ok) throw new Error(r.status); return r.json(); }).then(init)
+// start once the ui/*.js files have run and the data is here
+const domReady = new Promise(res => document.readyState === 'loading' ? document.addEventListener('DOMContentLoaded', res, {once: true}) : res());
+const look = domReady.then(() => { applyLook(); return classic() ? loadSubs() : null; });
+Promise.all([fetch('data.json').then(r => { if (!r.ok) throw new Error(r.status); return r.json(); }), look]).then(([d]) => init(d))
   .catch(() => { app.innerHTML = location.protocol === 'file:' ? '<div class="empty"><p class="big">Open this page through a web server.</p><p>Browsers block it from reading its video list, and YouTube blocks the player, when it is opened as a file. See README.txt.</p></div>' : '<div class="empty"><p class="big">The video list didn’t load.</p><p>Reload the page to try again.</p></div>'; });
 }
 </script>
+<script src="ui/settings.js"></script>
+<script src="ui/classic.js"></script>
+<script src="ui/classic-watch.js"></script>
 </body>
 </html>

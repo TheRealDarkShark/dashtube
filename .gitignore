@@ -1,3 +1,5 @@
 tools/cache/
 __pycache__/
 data.json.new
+extra.new/
+extra.old/

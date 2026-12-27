@@ -38,6 +38,39 @@ It has to be opened through a web server, not by double-clicking
 index.html: browsers block the page from reading data.json, and YouTube
 blocks its player, on pages opened as files.
 
+Settings and the 2015 look
+--------------------------
+Open Settings from the Settings link in the side menu (in the 2015 look,
+the blue Settings button at the top right), or add #settings to the
+address. The settings are:
+
+  - Look: "Modern" (the default) or "2015". The 2015 look recreates how
+    YouTube looked in 2015: a white page, red and blue, and the older home
+    and watch pages.
+  - Theme: system, light or dark. The 2015 look is always light.
+  - Comments: the default order (Most relevant, Newest or Oldest) and
+    whether later comments show too (see 3. below).
+  - Autoplay: when a video ends, play the first Up Next video. Off by
+    default.
+  - Your data: empty Watch later, History or Subscriptions, remove the
+    API key, or reset all settings. Each one asks first.
+
+Settings are remembered per browser: another browser, or a private
+window, starts with the defaults. Subscriptions are local too. They are
+kept in this browser only, and nothing is sent to YouTube.
+
+In the 2015 look:
+  - Dates count back from the frozen day, not from today: "3 days ago"
+    means three days before the day the site is frozen on. Videos after
+    that day show their exact date.
+  - Subscriber counts, like counts and full descriptions were fetched
+    from YouTube in December 2026, so they do not update. A count that
+    YouTube hides shows no number.
+  - Dislike counts are estimates from Return YouTube Dislike
+    (https://returnyoutubedislike.com/). When you open a video in the
+    2015 look, the page asks that site for the count, sending only the
+    video id. If the request fails, the dislike count and bar are hidden.
+
 
 1. Run it on your own computer
 ------------------------------
@@ -51,9 +84,10 @@ Then open  http://localhost:8000  in your browser.
 
 2. Or put it online for free (to share it)
 ------------------------------------------
-Upload index.html and data.json to any static host, for example
-GitHub Pages: make a new public repository, add both files, then turn on
-Settings > Pages > "Deploy from a branch" (main, root folder).
+Upload index.html, data.json, and the ui and extra folders (with
+everything in them) to any static host, for example GitHub Pages: make
+a new public repository, add them all, then turn on Settings > Pages >
+"Deploy from a branch" (main, root folder).
 Your site appears at  https://YOUR-NAME.github.io/REPO-NAME/
 
 
@@ -75,12 +109,44 @@ through the YouTube Data API, which needs a key:
 The key is saved only in your browser (localStorage) and is sent only to
 Google. Use "Remove API key" under Comments to forget it.
 
-Quota: the free quota is 10,000 units a day; each batch of 50 comments
+Quota: the free quota is 10,000 units a day; each 100 comments read
 costs 1 unit, so normal use won't come close.
 
-"Only from before ..." hides comments posted after the day you froze on.
-YouTube returns comments newest-first or by relevance, not oldest-first,
-so you may need "Load more comments" to find old ones on busy videos.
+Comments are shown only up to the day selected in the time machine (the
+frozen day; with no selection, before January 16, 2017). Above the list,
+choose Most relevant, Newest or Oldest. "Show later comments too" turns
+the day limit off. The same default can be set under Settings.
+
+YouTube cannot sort oldest first or filter by date, so the page reads the
+comments itself, 100 at a time (1 unit per 100 comments, about half a
+second per 100), and picks out the right ones. Oldest reads every comment
+on the video, however many there are. Most videos take a few seconds. The
+largest video here has about 95,000 comments: that takes several minutes
+and up to about 950 units of the day's quota. Most relevant is the list
+YouTube itself gives, and it ends by itself.
+
+While Newest or Oldest is reading, the list says "Reading comments... 12,300
+so far" and shows a Stop button. Stop keeps what has been read and offers
+"Keep looking" to go on. Until Oldest has finished, its list is headed
+"Oldest found so far". It also includes the period's comments that Most
+relevant already showed, so the two lists never disagree. Newest stops as
+soon as it has 20 comments from the period, because those are the newest
+ones. Changing the sort or the video stops the reading.
+
+If a read fails, or the quota runs out part way, the comments read so far
+stay on the page, the list says it is incomplete, and "Try again" carries
+on from there.
+
+In the 2015 look, the sort is a grey menu button (Top comments, Newest
+first, Oldest first), and the heading shows the number of comments in the
+period once Newest or Oldest has read them all.
+
+"Share your thoughts" and "Reply" open YouTube in a new tab. This site
+cannot post comments, because that needs a Google sign-in. "View replies"
+opens a comment's replies on this page. They are read when you open them,
+100 at a time (1 unit per 100 replies), and the same day limit applies:
+replies after the day are hidden unless "Show later comments too" is on.
+Long comments have "Read more".
 
 Some videos can't be played inside other sites because their owner turned
 off embedding; YouTube's player then shows a "Watch on YouTube" link.
@@ -93,8 +159,9 @@ tools/build_data.py collects the list from YouTube (Python 3 with the
 tools/cache/ (not committed).
 
     python tools/build_data.py search    # day-by-day YouTube search, slow
-    python tools/build_data.py grow      # list Geometry Dash channels' uploads,
-                                         # look up each video, find more channels
+    python tools/build_data.py grow      # list Geometry Dash channels'
+                                         # uploads, look up each video, find
+                                         # more channels
     python tools/build_data.py avatars   # channel pictures
     python tools/build_data.py build     # write data.json
     python tools/build_data.py audit     # check it; prints samples to eyeball
@@ -122,9 +189,9 @@ uploaded before the game used them (a musician's own upload counts only
 once its main level was out).
 
 YouTube blocks an address that sends requests too fast, for ten minutes to
-an hour or more; the builder slows down and waits these out. While a block lasts,
-YouTube search may also ask you to prove you're not a robot in your own
-browser.
+an hour or more; the builder slows down and waits these out. While a block
+lasts, YouTube search may also ask you to prove you're not a robot in your
+own browser.
 
 Video lookups are the step YouTube blocks first. With a YouTube Data API
 key (the same free key as for comments, see 3. above; leave its "Websites"
@@ -132,9 +199,23 @@ restriction off, or make a second key without it, since the builder is not
 a website) they go through Google's official API instead, 50 videos per
 quota unit, and channel pictures too:
 
-    python tools/build_data.py details --key YOUR_KEY   # key is saved in tools/cache/
-    python tools/build_data.py grow                      # later runs reuse the saved key
+    python tools/build_data.py details --key YOUR_KEY   # key is saved
+    python tools/build_data.py grow                     # later runs reuse
+                                                        # the saved key
     python tools/build_data.py avatars
 
 If the day's quota runs out, the builder stops and says so; it resets at
 midnight US Pacific time. Add --no-api to ignore a saved key.
+
+The 2015 look needs extra data: subscriber counts, like counts, comment
+counts and full descriptions. The extras step fetches them:
+
+    python tools/build_data.py extras                  # about 730 units
+    python tools/build_data.py extras --key YOUR_KEY   # if no key is saved
+    python tools/build_data.py extras --refresh        # fetch again
+
+It uses the same YouTube API key as details, and writes the results to
+extra/, next to index.html. That is about 730 units in all, well within a
+day's quota. It is resumable: if it stops, run the same command again.
+Upload extra/ with the site (see 2. above).
+
